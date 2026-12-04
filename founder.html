@@ -1262,12 +1262,708 @@ $("nfcHistoryRows").addEventListener("click", e => {
 $("nfcSearch").addEventListener("input", renderNfcCards);
 $("refreshNfc").addEventListener("click", loadNfcManagement);
 
-/* Make NFC section load when opened */
-const originalShowView = window.showView;
-window.showView = function(id) {
-  originalShowView(id);
-  if (id === "cards") loadNfcManagement();
-};
+  /* Make NFC and Attendance sections load when opened */
+  const originalShowView = window.showView;
+
+  window.showView = function(id){
+    originalShowView(id);
+
+    if(id === "cards") loadNfcManagement();
+    if(id === "attendance") loadAttendanceDashboard();
+  };
+
+  /* =====================================================
+   RIJAL AL-FAJR — LIVE ATTENDANCE MANAGEMENT
+   Uses existing Supabase client and founder authentication
+   ===================================================== */
+
+let attendanceSessions = [];
+let attendanceRecords = [];
+let attendanceMasjids = [];
+let attendanceMemberships = [];
+let attendanceParticipants = [];
+let isLoadingAttendance = false;
+
+/* ---------- IST DATE AND TIME HELPERS ---------- */
+
+function getIndiaDate(){
+  const parts = new Intl.DateTimeFormat("en-CA",{
+    timeZone:"Asia/Kolkata",
+    year:"numeric",
+    month:"2-digit",
+    day:"2-digit"
+  }).formatToParts(new Date());
+
+  const values = {};
+  parts.forEach(part => values[part.type] = part.value);
+
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function formatIndiaTime(value){
+  if(!value) return "—";
+
+  const date = new Date(value);
+
+  if(Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleTimeString("en-IN",{
+    timeZone:"Asia/Kolkata",
+    hour:"2-digit",
+    minute:"2-digit",
+    hour12:true
+  });
+}
+
+function showAttendanceMessage(elementId,message,isError=false){
+  const element = document.getElementById(elementId);
+
+  if(!element) return;
+
+  element.textContent = message;
+  element.style.display = "block";
+  element.style.background = isError ? "#fceaea" : "#eaf5ed";
+  element.style.color = isError ? "#a43f3f" : "#24623b";
+}
+
+function attendanceStatusBadge(status){
+  const classes = {
+    verified:"green",
+    pending:"gold",
+    rejected:"red"
+  };
+
+  return `<span class="status ${classes[status] || "grey"}">${escapeHTML(status || "unknown")}</span>`;
+}
+
+/* ---------- LOOKUP HELPERS ---------- */
+
+function getAttendanceMembership(id){
+  return attendanceMemberships.find(item => item.id === id);
+}
+
+function getAttendanceParticipant(membershipId){
+  const membership = getAttendanceMembership(membershipId);
+
+  if(!membership) return null;
+
+  return attendanceParticipants.find(
+    participant => participant.id === membership.participant_id
+  );
+}
+
+function getAttendanceMasjid(id){
+  return attendanceMasjids.find(item => item.id === id);
+}
+
+function getAttendanceParticipantName(membershipId){
+  const participant = getAttendanceParticipant(membershipId);
+
+  return participant?.full_name || "Participant";
+}
+
+function getAttendanceMembershipCode(membershipId){
+  const membership = getAttendanceMembership(membershipId);
+
+  return membership?.membership_code || "—";
+}
+
+function getAttendanceMasjidName(masjidId){
+  const masjid = getAttendanceMasjid(masjidId);
+
+  return masjid?.masjid_name || "—";
+}
+
+/* ---------- LOAD APPROVED MASJIDS ---------- */
+
+async function loadAttendanceMasjids(){
+  const select = document.getElementById("attMasjidSelect");
+
+  const {data,error} = await db
+    .from("masjids")
+    .select("id,masjid_name")
+    .eq("application_status","approved")
+    .order("masjid_name");
+
+  if(error) throw error;
+
+  attendanceMasjids = data || [];
+
+  const previousValue = select.value;
+
+  select.innerHTML = `
+    <option value="">Select an approved masjid</option>
+    ${attendanceMasjids.map(m => `
+      <option value="${escapeHTML(m.id)}">
+        ${escapeHTML(m.masjid_name)}
+      </option>
+    `).join("")}
+  `;
+
+  if(attendanceMasjids.some(m => m.id === previousValue)){
+    select.value = previousValue;
+  }
+}
+
+/* ---------- LOAD ATTENDANCE SESSIONS ---------- */
+
+async function loadAttendanceSessions(){
+  const {data,error} = await db
+    .from("attendance_sessions")
+    .select("*")
+    .order("session_date",{ascending:false})
+    .limit(200);
+
+  if(error) throw error;
+
+  attendanceSessions = data || [];
+
+  const activeSelect = document.getElementById("attActiveSession");
+  const previousValue = activeSelect.value;
+
+  const openSessions = attendanceSessions.filter(
+    session => session.session_status === "open"
+  );
+
+  activeSelect.innerHTML = `
+    <option value="">Select an active session</option>
+    ${openSessions.map(session => `
+      <option value="${escapeHTML(session.id)}">
+        ${escapeHTML(getAttendanceMasjidName(session.masjid_id))}
+        — ${escapeHTML(formatDate(session.session_date))}
+      </option>
+    `).join("")}
+  `;
+
+  if(openSessions.some(session => session.id === previousValue)){
+    activeSelect.value = previousValue;
+  }else if(openSessions.length === 1){
+    activeSelect.value = openSessions[0].id;
+  }
+}
+
+/* ---------- LOAD ATTENDANCE RECORDS ---------- */
+
+async function loadAttendanceRecords(){
+  const {data,error} = await db
+    .from("attendance_records")
+    .select("*")
+    .order("check_in_at",{ascending:false})
+    .limit(500);
+
+  if(error) throw error;
+
+  attendanceRecords = data || [];
+
+  const membershipIds = [
+    ...new Set(attendanceRecords.map(record => record.membership_id))
+  ];
+
+  if(!membershipIds.length){
+    attendanceMemberships = [];
+    attendanceParticipants = [];
+    return;
+  }
+
+  const {data:memberships,error:membershipError} = await db
+    .from("memberships")
+    .select("id,membership_code,participant_id,masjid_id")
+    .in("id",membershipIds);
+
+  if(membershipError) throw membershipError;
+
+  attendanceMemberships = memberships || [];
+
+  const participantIds = [
+    ...new Set(attendanceMemberships.map(item => item.participant_id))
+  ];
+
+  if(!participantIds.length){
+    attendanceParticipants = [];
+    return;
+  }
+
+  const {data:participants,error:participantError} = await db
+    .from("participants")
+    .select("id,full_name")
+    .in("id",participantIds);
+
+  if(participantError) throw participantError;
+
+  attendanceParticipants = participants || [];
+}
+
+/* ---------- UPDATE ATTENDANCE STATISTICS ---------- */
+
+function updateAttendanceStats(){
+  const today = getIndiaDate();
+
+  const todaysSessions = attendanceSessions.filter(
+    session => session.session_date === today
+  );
+
+  const todaysRecords = attendanceRecords.filter(
+    record => record.attendance_date === today
+  );
+
+  const verified = todaysRecords.filter(
+    record => record.verification_status === "verified"
+  );
+
+  const pending = todaysRecords.filter(
+    record => record.verification_status === "pending"
+  );
+
+  document.getElementById("attSessionCount").textContent =
+    todaysSessions.length;
+
+  document.getElementById("attCheckinCount").textContent =
+    todaysRecords.length;
+
+  document.getElementById("attVerifiedCount").textContent =
+    verified.length;
+
+  document.getElementById("attPendingCount").textContent =
+    pending.length;
+}
+
+/* ---------- RENDER PENDING VERIFICATION ---------- */
+
+function renderAttendancePending(){
+  const body = document.getElementById("attPendingRows");
+
+  const pending = attendanceRecords.filter(
+    record => record.verification_status === "pending"
+  );
+
+  if(!pending.length){
+    body.innerHTML = `
+      <tr>
+        <td colspan="5" class="empty">
+          No attendance records are awaiting verification.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  body.innerHTML = pending.map(record => `
+    <tr>
+      <td>
+        <strong>${escapeHTML(
+          getAttendanceParticipantName(record.membership_id)
+        )}</strong>
+      </td>
+
+      <td>${escapeHTML(
+        getAttendanceMembershipCode(record.membership_id)
+      )}</td>
+
+      <td>${escapeHTML(
+        getAttendanceMasjidName(record.masjid_id)
+      )}</td>
+
+      <td>${escapeHTML(formatIndiaTime(record.check_in_at))}</td>
+
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button
+            class="btn"
+            data-attendance-action="verified"
+            data-record-id="${escapeHTML(record.id)}">
+            Verify
+          </button>
+
+          <button
+            class="btn btn-red"
+            data-attendance-action="rejected"
+            data-record-id="${escapeHTML(record.id)}">
+            Reject
+          </button>
+        </div>
+      </td>
+    </tr>
+  `).join("");
+}
+
+/* ---------- RENDER ATTENDANCE HISTORY ---------- */
+
+function renderAttendanceHistory(){
+  const body = document.getElementById("attHistoryRows");
+
+  const query = document.getElementById("attHistorySearch")
+    .value.trim().toLowerCase();
+
+  const filtered = attendanceRecords.filter(record => {
+    const name = getAttendanceParticipantName(record.membership_id);
+    const code = getAttendanceMembershipCode(record.membership_id);
+    const masjid = getAttendanceMasjidName(record.masjid_id);
+
+    return [
+      name,
+      code,
+      masjid,
+      record.attendance_date,
+      record.verification_status
+    ].join(" ").toLowerCase().includes(query);
+  });
+
+  if(!filtered.length){
+    body.innerHTML = `
+      <tr>
+        <td colspan="5" class="empty">
+          No matching attendance records found.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  body.innerHTML = filtered.map(record => `
+    <tr>
+      <td>
+        <strong>${escapeHTML(
+          getAttendanceParticipantName(record.membership_id)
+        )}</strong>
+      </td>
+
+      <td>${escapeHTML(
+        getAttendanceMembershipCode(record.membership_id)
+      )}</td>
+
+      <td>${escapeHTML(formatDate(record.attendance_date))}</td>
+
+      <td>${escapeHTML(formatIndiaTime(record.check_in_at))}</td>
+
+      <td>${attendanceStatusBadge(record.verification_status)}</td>
+    </tr>
+  `).join("");
+}
+
+/* ---------- MAIN ATTENDANCE LOADER ---------- */
+
+async function loadAttendanceDashboard(){
+  if(!founderUser || isLoadingAttendance) return;
+
+  isLoadingAttendance = true;
+
+  try{
+    await loadAttendanceMasjids();
+    await loadAttendanceSessions();
+    await loadAttendanceRecords();
+
+    updateAttendanceStats();
+    renderAttendancePending();
+    renderAttendanceHistory();
+
+  }catch(error){
+    console.error("Attendance loading error:",error);
+
+    document.getElementById("attPendingRows").innerHTML = `
+      <tr>
+        <td colspan="5" class="empty">
+          Unable to load attendance records. Check Supabase permissions and table columns.
+        </td>
+      </tr>
+    `;
+
+    document.getElementById("attHistoryRows").innerHTML = `
+      <tr>
+        <td colspan="5" class="empty">
+          Attendance history could not be loaded.
+        </td>
+      </tr>
+    `;
+
+    showAttendanceMessage(
+      "attSessionMessage",
+      error.message || "Attendance loading failed.",
+      true
+    );
+
+  }finally{
+    isLoadingAttendance = false;
+  }
+}
+
+/* ---------- OPEN SESSION ---------- */
+
+document.getElementById("openAttendanceSession")
+.addEventListener("click",async () => {
+  if(!founderUser) return;
+
+  const masjidId = document.getElementById("attMasjidSelect").value;
+  const sessionDate = document.getElementById("attSessionDate").value;
+
+  if(!masjidId){
+    alert("Please select an approved masjid.");
+    return;
+  }
+
+  if(!sessionDate){
+    alert("Please select the session date.");
+    return;
+  }
+
+  const button = document.getElementById("openAttendanceSession");
+  button.disabled = true;
+  button.textContent = "Opening...";
+
+  try{
+    const {data,error} = await db.rpc(
+      "open_raf_attendance_session",
+      {
+        p_masjid_id:masjidId,
+        p_session_date:sessionDate
+      }
+    );
+
+    if(error) throw error;
+
+    if(data?.success === false){
+      throw new Error(data.message || "Session could not be opened.");
+    }
+
+    showAttendanceMessage(
+      "attSessionMessage",
+      data?.message || "Fajr attendance session opened successfully."
+    );
+
+    await loadAttendanceDashboard();
+
+    if(data?.session_id){
+      document.getElementById("attActiveSession").value =
+        data.session_id;
+    }
+
+  }catch(error){
+    console.error("Open attendance session error:",error);
+
+    showAttendanceMessage(
+      "attSessionMessage",
+      error.message || "Unable to open session.",
+      true
+    );
+
+  }finally{
+    button.disabled = false;
+    button.textContent = "Open Session";
+  }
+});
+
+/* ---------- CLOSE SESSION ---------- */
+
+document.getElementById("closeAttendanceSession")
+.addEventListener("click",async () => {
+  if(!founderUser) return;
+
+  const sessionId = document.getElementById("attActiveSession").value;
+
+  if(!sessionId){
+    alert("Please select an active session first.");
+    return;
+  }
+
+  if(!confirm("Are you sure you want to close this Fajr attendance session?")){
+    return;
+  }
+
+  const button = document.getElementById("closeAttendanceSession");
+  button.disabled = true;
+  button.textContent = "Closing...";
+
+  try{
+    const {data,error} = await db.rpc(
+      "close_raf_attendance_session",
+      {
+        p_session_id:sessionId
+      }
+    );
+
+    if(error) throw error;
+
+    if(data?.success === false){
+      throw new Error(data.message || "Session could not be closed.");
+    }
+
+    showAttendanceMessage(
+      "attSessionMessage",
+      data?.message || "Attendance session closed successfully."
+    );
+
+    await loadAttendanceDashboard();
+
+  }catch(error){
+    console.error("Close attendance session error:",error);
+
+    showAttendanceMessage(
+      "attSessionMessage",
+      error.message || "Unable to close session.",
+      true
+    );
+
+  }finally{
+    button.disabled = false;
+    button.textContent = "Close Selected Session";
+  }
+});
+
+/* ---------- NFC CHECK-IN ---------- */
+
+document.getElementById("submitNfcCheckin")
+.addEventListener("click",async () => {
+  if(!founderUser) return;
+
+  const sessionId = document.getElementById("attActiveSession").value;
+  const cardUID = document.getElementById("attCardUID").value.trim();
+
+  if(!sessionId){
+    alert("Please select an active attendance session.");
+    return;
+  }
+
+  if(!cardUID){
+    alert("Please enter or scan the physical NFC card UID.");
+    return;
+  }
+
+  const button = document.getElementById("submitNfcCheckin");
+  button.disabled = true;
+  button.textContent = "Recording...";
+
+  try{
+    const {data,error} = await db.rpc(
+      "raf_nfc_checkin",
+      {
+        p_session_id:sessionId,
+        p_card_uid:cardUID
+      }
+    );
+
+    if(error) throw error;
+
+    if(data?.success === false){
+      throw new Error(data.message || "NFC check-in failed.");
+    }
+
+    showAttendanceMessage(
+      "attCheckinMessage",
+      data?.message || (
+        data?.duplicate
+          ? "This participant already has a check-in for this date."
+          : "NFC check-in recorded. Staff verification is still required."
+      )
+    );
+
+    document.getElementById("attCardUID").value = "";
+
+    await loadAttendanceDashboard();
+
+  }catch(error){
+    console.error("NFC check-in error:",error);
+
+    showAttendanceMessage(
+      "attCheckinMessage",
+      error.message || "Unable to record NFC check-in.",
+      true
+    );
+
+  }finally{
+    button.disabled = false;
+    button.textContent = "Record NFC Check-in";
+  }
+});
+
+/* ---------- VERIFY OR REJECT ATTENDANCE ---------- */
+
+document.getElementById("attPendingRows")
+.addEventListener("click",async event => {
+  const button = event.target.closest("button[data-attendance-action]");
+
+  if(!button || !founderUser) return;
+
+  const recordId = button.dataset.recordId;
+  const decision = button.dataset.attendanceAction;
+
+  const record = attendanceRecords.find(item => item.id === recordId);
+
+  if(!record) return;
+
+  const participantName = getAttendanceParticipantName(
+    record.membership_id
+  );
+
+  if(decision === "verified"){
+    if(!confirm(
+      "Confirm that " + participantName +
+      " was physically present for Fajr?"
+    )){
+      return;
+    }
+  }
+
+  let notes = null;
+
+  if(decision === "rejected"){
+    notes = prompt(
+      "Enter the reason for rejecting this attendance record:"
+    );
+
+    if(notes === null) return;
+
+    if(notes.trim().length < 3){
+      alert("Please enter a clear reason.");
+      return;
+    }
+  }
+
+  button.disabled = true;
+
+  try{
+    const {data,error} = await db.rpc(
+      "verify_raf_attendance",
+      {
+        p_record_id:recordId,
+        p_decision:decision,
+        p_notes:notes
+      }
+    );
+
+    if(error) throw error;
+
+    if(data?.success === false){
+      throw new Error(data.message || "Attendance review failed.");
+    }
+
+    alert(
+      data?.message ||
+      (decision === "verified"
+        ? "Attendance verified successfully."
+        : "Attendance rejected successfully.")
+    );
+
+    await loadAttendanceDashboard();
+
+  }catch(error){
+    console.error("Attendance verification error:",error);
+
+    alert("Unable to review attendance: " + error.message);
+
+    await loadAttendanceDashboard();
+  }
+});
+
+/* ---------- ATTENDANCE SEARCH AND REFRESH ---------- */
+
+document.getElementById("attHistorySearch")
+.addEventListener("input",renderAttendanceHistory);
+
+document.getElementById("refreshAttendance")
+.addEventListener("click",loadAttendanceDashboard);
+
+/* ---------- INITIAL ATTENDANCE DATE ---------- */
+
+document.getElementById("attSessionDate").value = getIndiaDate();
 
 </script>
 </body>
