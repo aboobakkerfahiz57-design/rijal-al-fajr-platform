@@ -574,21 +574,22 @@ $("memberRegistrationForm").addEventListener("submit",async e=>{
   const {error:uploadError}=await db.storage.from(PHOTO_BUCKET).upload(uploadedPath,file,{contentType:file.type,upsert:false});
   if(uploadError)throw uploadError;
 
-  const args={
-   p_full_name:$("memberName").value.trim(),
-   p_date_of_birth:$("memberDob").value,
-   p_masjid_id:$("memberMasjid").value,
-   p_district:$("memberDistrict").value.trim(),
-   p_taluk:$("memberTaluk").value.trim(),
-   p_guardian_name:$("guardianName").value.trim(),
-   p_guardian_phone:$("guardianPhone").value.trim(),
-   p_guardian_email:$("guardianEmail").value.trim()||null,
-   p_guardian_relationship:$("guardianRelationship").value,
-   p_photo_path:uploadedPath,
-   p_consent_given:true,
-   p_consent_method:$("guardianConsentMethod").value,
-   p_consent_text:"Guardian confirms permission for participant registration and secure storage of participant information and photograph."
-  };
+  
+const args = {
+  p_masjid_id: $("memberMasjid").value,
+  p_full_name: $("memberName").value.trim(),
+  p_date_of_birth: $("memberDob").value,
+  p_photo_path: uploadedPath,
+  p_district: $("memberDistrict").value.trim(),
+  p_taluk: $("memberTaluk").value.trim(),
+  p_guardian_full_name: $("guardianName").value.trim(),
+  p_guardian_phone: $("guardianPhone").value.trim(),
+  p_guardian_email: $("guardianEmail").value.trim(),
+  p_relationship_to_child: $("guardianRelationship").value,
+  p_consent_text: "Guardian confirms permission for participant registration and secure storage of participant information and photograph.",
+  p_consent_method: $("guardianConsentMethod").value
+};
+
   const {data,error}=await db.rpc("register_raf_participant",args);
   if(error)throw error;
   if(data?.success===false)throw new Error(data.message||"Registration failed.");
