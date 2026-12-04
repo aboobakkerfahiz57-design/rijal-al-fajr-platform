@@ -352,9 +352,139 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
 </section>
 
 <section class="view" id="attendance">
-  <div class="page-title"><div><h1>Fajr Attendance</h1><p>Verified attendance monitoring.</p></div></div>
-  <div class="notice"><strong>Attendance window:</strong> 04:00 AM to 06:00 AM IST. Attendance must be confirmed by authorised masjid staff. NFC tap alone must never automatically count as attendance.</div>
-  <div class="panel"><h3>Attendance Workflow</h3><p class="section-note">NFC tap → identify participant → staff checks physical presence → verified attendance is recorded.</p></div>
+  <div class="page-title">
+    <div>
+      <h1>Fajr Attendance Management</h1>
+      <p>Founder control centre for verified Fajr attendance.</p>
+    </div>
+    <button class="btn btn-outline" id="refreshAttendance">↻ Refresh</button>
+  </div>
+
+  <div class="notice">
+    Attendance window: 04:00 AM – 06:00 AM IST.
+    NFC check-in identifies the participant. Authorised masjid staff
+    must verify physical presence before attendance is counted.
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">Today's Sessions</span>
+      <div class="stat-number" id="attSessionCount">—</div>
+    </div>
+    <div class="stat">
+      <span class="stat-label">NFC Check-ins</span>
+      <div class="stat-number" id="attCheckinCount">—</div>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Verified Attendance</span>
+      <div class="stat-number" id="attVerifiedCount">—</div>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Pending Verification</span>
+      <div class="stat-number" id="attPendingCount">—</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Open Fajr Attendance Session</h3>
+      <span>Founder control</span>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>Masjid</label>
+        <select id="attMasjidSelect">
+          <option value="">Loading approved masjids...</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Session date</label>
+        <input type="date" id="attSessionDate">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <button class="btn" id="openAttendanceSession">Open Session</button>
+      <button class="btn btn-red" id="closeAttendanceSession">Close Selected Session</button>
+    </div>
+    <div class="success" id="attSessionMessage"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>NFC Check-in</h3>
+      <span>Registered cards only</span>
+    </div>
+    <p class="section-note">
+      Enter the physical NFC card UID. A check-in is not verified attendance
+      until an authorised staff member confirms the participant's presence.
+    </p>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>Active attendance session</label>
+        <select id="attActiveSession">
+          <option value="">Select an active session</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Physical NFC Card UID</label>
+        <input id="attCardUID" placeholder="Scan or enter NFC UID">
+      </div>
+    </div>
+
+    <button class="btn btn-gold" id="submitNfcCheckin" style="margin-top:16px">
+      Record NFC Check-in
+    </button>
+    <div class="success" id="attCheckinMessage"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Pending Attendance Verification</h3>
+      <span>Review required</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Participant</th>
+            <th>Membership</th>
+            <th>Masjid</th>
+            <th>Check-in</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="attPendingRows">
+          <tr><td colspan="5" class="empty">Loading records...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Attendance History</h3>
+      <input class="search" id="attHistorySearch" placeholder="Search participant...">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Participant</th>
+            <th>Membership</th>
+            <th>Attendance Date</th>
+            <th>Check-in Time</th>
+            <th>Verification</th>
+          </tr>
+        </thead>
+        <tbody id="attHistoryRows">
+          <tr><td colspan="5" class="empty">Loading records...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </section>
 
 <section class="view" id="challenges">
