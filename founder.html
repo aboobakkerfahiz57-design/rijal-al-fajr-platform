@@ -243,10 +243,112 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
   </div>
 </section>
 
+
 <section class="view" id="cards">
-  <div class="page-title"><div><h1>NFC Card Management</h1><p>Manage NFC stock and membership assignments.</p></div></div>
-  <div class="notice">NFC card assignment interface is reserved for the next integration stage. A card tap identifies a participant; it is not by itself proof of physical attendance.</div>
-  <div class="panel"><h3>NFC Card Workflow</h3><p class="section-note">Register unique card UID → assign to approved membership → scan card → authorised masjid staff verifies physical presence.</p></div>
+  <div class="page-title">
+    <div>
+      <h1>NFC Card Management</h1>
+      <p>Register, assign, replace and manage membership cards.</p>
+    </div>
+    <button class="btn btn-outline" id="refreshNfc">↻ Refresh</button>
+  </div>
+
+  <div class="notice">
+    Register the physical NFC card UID before assigning it. Only approved memberships and available cards can be assigned. Replacements preserve the previous assignment history.
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Total Cards</span><div class="stat-number" id="nfcTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Available</span><div class="stat-number" id="nfcAvailable">—</div></div>
+    <div class="stat"><span class="stat-label">Assigned</span><div class="stat-number" id="nfcAssigned">—</div></div>
+    <div class="stat"><span class="stat-label">Blocked / Damaged / Retired</span><div class="stat-number" id="nfcOther">—</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>Register New NFC Card</h3><span>Card inventory</span></div>
+    <form id="nfcRegisterForm">
+      <div class="form-grid">
+        <div class="field">
+          <label>NFC UID *</label>
+          <input id="nfcUid" required maxlength="150" placeholder="Scan or enter NFC UID">
+        </div>
+        <div class="field">
+          <label>Card serial number</label>
+          <input id="nfcSerial" maxlength="150" placeholder="Optional serial number">
+        </div>
+        <div class="field">
+          <label>Card source *</label>
+          <select id="nfcSource" required>
+            <option value="initiative">Initiative</option>
+            <option value="sponsored">Sponsored</option>
+            <option value="donated">Donated</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Sponsor / donor name</label>
+          <input id="nfcSponsor" maxlength="150" placeholder="Optional">
+        </div>
+        <div class="field full">
+          <label>Notes</label>
+          <textarea id="nfcRegisterNotes" placeholder="Optional card notes"></textarea>
+        </div>
+      </div>
+      <button class="btn btn-gold" id="nfcRegisterButton" type="submit">Register NFC Card</button>
+      <div class="message" id="nfcRegisterMessage"></div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>Assign Available Card</h3><span>Approved memberships only</span></div>
+    <form id="nfcAssignForm">
+      <div class="form-grid">
+        <div class="field">
+          <label>Available NFC card *</label>
+          <select id="nfcAssignCard" required><option value="">Loading cards...</option></select>
+        </div>
+        <div class="field">
+          <label>Approved membership *</label>
+          <select id="nfcAssignMembership" required><option value="">Loading memberships...</option></select>
+        </div>
+        <div class="field full">
+          <label>Assignment notes</label>
+          <textarea id="nfcAssignNotes" placeholder="Optional assignment notes"></textarea>
+        </div>
+      </div>
+      <button class="btn" id="nfcAssignButton" type="submit">Assign Card</button>
+      <div class="message" id="nfcAssignMessage"></div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Card Inventory</h3>
+      <input class="search" id="nfcSearch" placeholder="Search UID, serial or member...">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>UID</th><th>Serial</th><th>Source</th><th>Status</th>
+          <th>Membership</th><th>Participant</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="nfcRows"><tr><td colspan="7" class="empty">Loading cards...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="message" id="nfcInventoryMessage"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>Assignment History</h3><span>Previous assignments are retained</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Card UID</th><th>Membership</th><th>Participant</th>
+          <th>Assigned</th><th>Unassigned</th><th>Status</th><th>Action</th>
+        </tr></thead>
+        <tbody id="nfcHistoryRows"><tr><td colspan="7" class="empty">Loading history...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
 </section>
 
 <section class="view" id="attendance">
@@ -609,6 +711,434 @@ const args = {
 });
 
 initialiseDashboard();
+  
+/* =========================================
+   NFC CARD MANAGEMENT
+   ========================================= */
+
+let nfcCards = [];
+let nfcAssignments = [];
+let nfcMemberships = [];
+
+function nfcStatusBadge(status) {
+  const colors = {
+    available: "green",
+    assigned: "gold",
+    blocked: "red",
+    damaged: "red",
+    retired: "grey",
+    active: "green",
+    returned: "grey"
+  };
+  return `<span class="status ${colors[status] || "grey"}">${escapeHTML(status || "unknown")}</span>`;
+}
+
+async function loadNfcMembershipOptions() {
+  const select = $("nfcAssignMembership");
+  select.innerHTML = '<option value="">Loading approved memberships...</option>';
+
+  const { data, error } = await db
+    .from("memberships")
+    .select("id,membership_code,participant_id,masjid_id")
+    .eq("membership_status", "approved")
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  const participantIds = [...new Set((data || []).map(x => x.participant_id).filter(Boolean))];
+
+  const { data: participants, error: pError } = participantIds.length
+    ? await db.from("participants").select("id,full_name").in("id", participantIds)
+    : { data: [], error: null };
+
+  if (pError) throw pError;
+
+  const pMap = Object.fromEntries((participants || []).map(p => [p.id, p]));
+  nfcMemberships = (data || []).map(m => ({
+    ...m,
+    participant: pMap[m.participant_id] || {}
+  }));
+
+  select.innerHTML = '<option value="">Select approved membership</option>';
+
+  nfcMemberships.forEach(m => {
+    const option = document.createElement("option");
+    option.value = m.id;
+    option.textContent =
+      `${m.membership_code} — ${m.participant.full_name || "Participant"}`;
+    select.appendChild(option);
+  });
+}
+
+async function loadNfcCardOptions() {
+  const select = $("nfcAssignCard");
+
+  const { data, error } = await db
+    .from("nfc_cards")
+    .select("id,card_uid,card_serial_number")
+    .eq("card_status", "available")
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  select.innerHTML = '<option value="">Select available card</option>';
+
+  (data || []).forEach(card => {
+    const option = document.createElement("option");
+    option.value = card.id;
+    option.textContent =
+      `${card.card_uid}${card.card_serial_number ? " · " + card.card_serial_number : ""}`;
+    select.appendChild(option);
+  });
+}
+
+async function loadNfcManagement() {
+  if (!founderUser) return;
+
+  $("nfcRows").innerHTML =
+    '<tr><td colspan="7" class="empty">Loading NFC inventory...</td></tr>';
+
+  try {
+    const [cardsResult, assignmentsResult] = await Promise.all([
+      db.from("nfc_cards")
+        .select("id,card_uid,card_serial_number,card_status,source_type,sponsor_name,received_at,notes")
+        .order("created_at", { ascending: false }),
+
+      db.from("nfc_card_assignments")
+        .select("id,card_id,membership_id,assigned_at,unassigned_at,assignment_status,notes")
+        .order("assigned_at", { ascending: false })
+    ]);
+
+    if (cardsResult.error) throw cardsResult.error;
+    if (assignmentsResult.error) throw assignmentsResult.error;
+
+    nfcCards = cardsResult.data || [];
+    nfcAssignments = assignmentsResult.data || [];
+
+    const membershipIds = [...new Set(nfcAssignments.map(a => a.membership_id))];
+
+    const { data: memberships, error: mError } = membershipIds.length
+      ? await db.from("memberships")
+          .select("id,membership_code,participant_id")
+          .in("id", membershipIds)
+      : { data: [], error: null };
+
+    if (mError) throw mError;
+
+    const participantIds = [...new Set((memberships || []).map(m => m.participant_id).filter(Boolean))];
+
+    const { data: participants, error: pError } = participantIds.length
+      ? await db.from("participants").select("id,full_name").in("id", participantIds)
+      : { data: [], error: null };
+
+    if (pError) throw pError;
+
+    const membershipMap = Object.fromEntries((memberships || []).map(m => [m.id, m]));
+    const participantMap = Object.fromEntries((participants || []).map(p => [p.id, p]));
+    const cardMap = Object.fromEntries(nfcCards.map(c => [c.id, c]));
+
+    nfcAssignments = nfcAssignments.map(a => ({
+      ...a,
+      card: cardMap[a.card_id] || {},
+      membership: membershipMap[a.membership_id] || {},
+      participant: participantMap[membershipMap[a.membership_id]?.participant_id] || {}
+    }));
+
+    renderNfcCards();
+    renderNfcHistory();
+
+    $("nfcTotal").textContent = nfcCards.length;
+    $("nfcAvailable").textContent = nfcCards.filter(c => c.card_status === "available").length;
+    $("nfcAssigned").textContent = nfcCards.filter(c => c.card_status === "assigned").length;
+    $("nfcOther").textContent = nfcCards.filter(c => !["available", "assigned"].includes(c.card_status)).length;
+
+    await loadNfcCardOptions();
+    await loadNfcMembershipOptions();
+
+    $("nfcInventoryMessage").textContent =
+      `${nfcCards.length} card(s) and ${nfcAssignments.length} assignment record(s) loaded.`;
+
+  } catch (error) {
+    console.error("NFC load error:", error);
+    $("nfcInventoryMessage").textContent = "NFC loading failed: " + error.message;
+    $("nfcRows").innerHTML =
+      '<tr><td colspan="7" class="empty">Unable to load NFC records.</td></tr>';
+  }
+}
+
+function renderNfcCards() {
+  const q = $("nfcSearch").value.trim().toLowerCase();
+
+  const activeByCard = {};
+  nfcAssignments.filter(a => a.assignment_status === "active")
+    .forEach(a => { activeByCard[a.card_id] = a; });
+
+  const rows = nfcCards.filter(card => {
+    const assignment = activeByCard[card.id];
+    return [
+      card.card_uid,
+      card.card_serial_number,
+      card.source_type,
+      card.card_status,
+      assignment?.membership?.membership_code,
+      assignment?.participant?.full_name
+    ].join(" ").toLowerCase().includes(q);
+  });
+
+  if (!rows.length) {
+    $("nfcRows").innerHTML =
+      '<tr><td colspan="7" class="empty">No matching cards.</td></tr>';
+    return;
+  }
+
+  $("nfcRows").innerHTML = rows.map(card => {
+    const assignment = activeByCard[card.id];
+    let actions = "—";
+
+    if (card.card_status === "assigned" && assignment) {
+      actions = `
+        <button class="btn btn-outline" data-nfc-unassign="${escapeHTML(assignment.id)}">Unassign</button>
+        <button class="btn btn-gold" data-nfc-replace="${escapeHTML(assignment.membership_id)}">Replace</button>`;
+    } else if (card.card_status === "available") {
+      actions = `
+        <button class="btn btn-outline" data-nfc-block="${escapeHTML(card.id)}">Block</button>`;
+    } else if (["blocked", "damaged"].includes(card.card_status)) {
+      actions = `
+        <button class="btn btn-outline" data-nfc-available="${escapeHTML(card.id)}">Mark available</button>
+        <button class="btn btn-red" data-nfc-retire="${escapeHTML(card.id)}">Retire</button>`;
+    }
+
+    return `<tr>
+      <td><strong>${escapeHTML(card.card_uid)}</strong></td>
+      <td>${escapeHTML(card.card_serial_number || "—")}</td>
+      <td>${escapeHTML(card.source_type)}</td>
+      <td>${nfcStatusBadge(card.card_status)}</td>
+      <td>${escapeHTML(assignment?.membership?.membership_code || "—")}</td>
+      <td>${escapeHTML(assignment?.participant?.full_name || "—")}</td>
+      <td>${actions}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderNfcHistory() {
+  if (!nfcAssignments.length) {
+    $("nfcHistoryRows").innerHTML =
+      '<tr><td colspan="7" class="empty">No assignment history yet.</td></tr>';
+    return;
+  }
+
+  $("nfcHistoryRows").innerHTML = nfcAssignments.map(a => `
+    <tr>
+      <td>${escapeHTML(a.card.card_uid || "Unknown card")}</td>
+      <td>${escapeHTML(a.membership.membership_code || "—")}</td>
+      <td>${escapeHTML(a.participant.full_name || "—")}</td>
+      <td>${formatDate(a.assigned_at)}</td>
+      <td>${formatDate(a.unassigned_at)}</td>
+      <td>${nfcStatusBadge(a.assignment_status)}</td>
+      <td>${a.assignment_status === "active"
+        ? `<button class="btn btn-outline" data-nfc-unassign="${escapeHTML(a.id)}">Unassign</button>`
+        : "History retained"}</td>
+    </tr>
+  `).join("");
+}
+
+/* REGISTER CARD */
+$("nfcRegisterForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  clearMessage("nfcRegisterMessage");
+
+  const button = $("nfcRegisterButton");
+  button.disabled = true;
+  button.textContent = "Registering...";
+
+  try {
+    const uid = $("nfcUid").value.trim();
+    const serial = $("nfcSerial").value.trim() || null;
+    const source = $("nfcSource").value;
+    const sponsor = $("nfcSponsor").value.trim() || null;
+
+    if (!uid) throw new Error("NFC UID is required.");
+
+    if (source !== "initiative" && !sponsor) {
+      throw new Error("Enter the sponsor or donor name for sponsored/donated cards.");
+    }
+
+    const { error } = await db.from("nfc_cards").insert({
+      card_uid: uid,
+      card_serial_number: serial,
+      card_status: "available",
+      source_type: source,
+      sponsor_name: sponsor,
+      notes: $("nfcRegisterNotes").value.trim() || null
+    });
+
+    if (error) throw error;
+
+    showMessage("nfcRegisterMessage", "NFC card registered successfully.", "success");
+    $("nfcRegisterForm").reset();
+    await loadNfcManagement();
+
+  } catch (error) {
+    console.error(error);
+    showMessage("nfcRegisterMessage", error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Register NFC Card";
+  }
+});
+
+/* ASSIGN CARD */
+$("nfcAssignForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  clearMessage("nfcAssignMessage");
+
+  const button = $("nfcAssignButton");
+  button.disabled = true;
+  button.textContent = "Assigning...";
+
+  try {
+    const { data, error } = await db.rpc("assign_raf_nfc_card", {
+      p_card_id: $("nfcAssignCard").value,
+      p_membership_id: $("nfcAssignMembership").value,
+      p_notes: $("nfcAssignNotes").value.trim() || null
+    });
+
+    if (error) throw error;
+    if (data?.success === false) throw new Error(data.message || "Assignment failed.");
+
+    showMessage("nfcAssignMessage", "NFC card assigned successfully.", "success");
+    $("nfcAssignForm").reset();
+    await loadNfcManagement();
+
+  } catch (error) {
+    console.error(error);
+    showMessage("nfcAssignMessage", error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Assign Card";
+  }
+});
+
+/* UNASSIGN CARD */
+async function unassignNfcCard(assignmentId) {
+  const notes = prompt("Reason for unassignment (optional):");
+  if (notes === null) return;
+
+  if (!confirm("Unassign this NFC card? Its assignment history will be preserved.")) return;
+
+  try {
+    const { data, error } = await db.rpc("unassign_raf_nfc_card", {
+      p_assignment_id: assignmentId,
+      p_notes: notes.trim() || null
+    });
+
+    if (error) throw error;
+    if (data?.success === false) throw new Error(data.message || "Unassignment failed.");
+
+    alert("Card unassigned. Assignment history has been preserved.");
+    await loadNfcManagement();
+  } catch (error) {
+    alert("Unassignment failed: " + error.message);
+  }
+}
+
+/* REPLACE CARD */
+async function replaceNfcCard(membershipId) {
+  const options = nfcCards.filter(c => c.card_status === "available");
+
+  if (!options.length) {
+    alert("No available replacement cards. Register a new card first.");
+    return;
+  }
+
+  const selection = prompt(
+    "Available replacement cards:\n\n" +
+    options.map((c, i) => `${i + 1}. ${c.card_uid}${c.card_serial_number ? " / " + c.card_serial_number : ""}`).join("\n") +
+    "\n\nEnter the number of the replacement card:"
+  );
+
+  if (selection === null) return;
+
+  const index = Number(selection) - 1;
+  if (!Number.isInteger(index) || index < 0 || index >= options.length) {
+    alert("Invalid card selection.");
+    return;
+  }
+
+  const notes = prompt("Reason for replacement (lost, damaged, faulty, etc.):");
+  if (notes === null) return;
+
+  if (!confirm("Replace the current card with " + options[index].card_uid + "?")) return;
+
+  try {
+    const { data, error } = await db.rpc("replace_raf_nfc_card", {
+      p_membership_id: membershipId,
+      p_new_card_id: options[index].id,
+      p_notes: notes.trim() || null
+    });
+
+    if (error) throw error;
+    if (data?.success === false) throw new Error(data.message || "Replacement failed.");
+
+    alert("Card replaced successfully. Previous assignment history is preserved.");
+    await loadNfcManagement();
+  } catch (error) {
+    alert("Replacement failed: " + error.message);
+  }
+}
+
+/* CARD STATUS ACTIONS */
+async function updateNfcCardStatus(cardId, newStatus) {
+  const card = nfcCards.find(c => c.id === cardId);
+  if (!card) return;
+
+  if (card.card_status === "assigned") {
+    alert("Unassign or replace this card before changing its status.");
+    return;
+  }
+
+  if (!confirm(`Change card ${card.card_uid} status to ${newStatus}?`)) return;
+
+  try {
+    const { error } = await db.from("nfc_cards")
+      .update({ card_status: newStatus, updated_at: new Date().toISOString() })
+      .eq("id", cardId)
+      .eq("card_status", card.card_status);
+
+    if (error) throw error;
+    await loadNfcManagement();
+  } catch (error) {
+    alert("Card status update failed: " + error.message);
+  }
+}
+
+/* TABLE ACTIONS */
+$("nfcRows").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+
+  if (b.dataset.nfcUnassign) unassignNfcCard(b.dataset.nfcUnassign);
+  if (b.dataset.nfcReplace) replaceNfcCard(b.dataset.nfcReplace);
+  if (b.dataset.nfcBlock) updateNfcCardStatus(b.dataset.nfcBlock, "blocked");
+  if (b.dataset.nfcAvailable) updateNfcCardStatus(b.dataset.nfcAvailable, "available");
+  if (b.dataset.nfcRetire) updateNfcCardStatus(b.dataset.nfcRetire, "retired");
+});
+
+$("nfcHistoryRows").addEventListener("click", e => {
+  const b = e.target.closest("[data-nfc-unassign]");
+  if (b) unassignNfcCard(b.dataset.nfcUnassign);
+});
+
+$("nfcSearch").addEventListener("input", renderNfcCards);
+$("refreshNfc").addEventListener("click", loadNfcManagement);
+
+/* Make NFC section load when opened */
+const originalShowView = window.showView;
+window.showView = function(id) {
+  originalShowView(id);
+  if (id === "cards") loadNfcManagement();
+};
+
 </script>
 </body>
 </html>
