@@ -3,163 +3,296 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#073d30">
-<title>Founder Dashboard | RIJAL AL-FAJR</title>
+<title>RIJAL AL-FAJR | Founder Portal</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-:root{
+:root {
   --green:#073d30;
   --green2:#105640;
   --gold:#c9a653;
   --cream:#f7f7f1;
-  --white:#fff;
   --ink:#19382d;
-  --muted:#7b8980;
+  --muted:#78867e;
   --line:#e8ebe5;
+  --white:#fff;
   --red:#b94c4c;
-  --shadow:0 8px 30px rgba(20,55,40,.07);
+  --shadow:0 12px 35px rgba(20,55,40,.08);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,sans-serif;background:#f4f6f2;color:var(--ink)}
-button,input,select,textarea{font:inherit}
+body{font-family:Arial,sans-serif;background:#f3f5f1;color:var(--ink)}
+button,input{font:inherit}
 button{cursor:pointer}
+
+/* LOGIN */
+#loginScreen{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:
+    radial-gradient(circle at top right,#1a6048 0,transparent 38%),
+    linear-gradient(140deg,#052c23,#0d4937);
+}
+.login-card{
+  width:100%;
+  max-width:430px;
+  background:white;
+  border-radius:13px;
+  padding:35px;
+  box-shadow:0 25px 70px #0004;
+}
+.login-brand{text-align:center;margin-bottom:28px}
+.login-brand img{
+  width:92px;height:92px;object-fit:contain;
+  border-radius:50%;background:white;
+  margin-bottom:13px;
+}
+.login-brand h1{
+  font-family:Georgia,serif;
+  color:var(--green);font-size:23px;letter-spacing:1px;
+}
+.login-brand p{
+  color:var(--gold);font-size:10px;
+  letter-spacing:2px;margin-top:7px;font-weight:bold;
+}
+.login-card h2{font-size:18px;margin-bottom:7px}
+.login-sub{font-size:11px;color:var(--muted);margin-bottom:23px}
+.field{margin-bottom:17px}
+.field label{
+  display:block;font-size:11px;font-weight:bold;
+  margin-bottom:8px;color:#52645a;
+}
+.field input{
+  width:100%;padding:13px;border:1px solid #dfe5dd;
+  border-radius:6px;font-size:13px;outline:none;
+}
+.field input:focus{border-color:var(--gold)}
+.login-btn{
+  width:100%;border:0;border-radius:6px;
+  background:var(--green);color:white;
+  padding:14px;font-weight:bold;font-size:12px;
+}
+.login-btn:hover{background:var(--green2)}
+.login-error{
+  display:none;background:#fceaea;color:#a43f3f;
+  padding:12px;border-radius:6px;font-size:11px;
+  margin-bottom:15px;line-height:1.5;
+}
+.login-footer{
+  text-align:center;margin-top:23px;
+  color:var(--muted);font-size:10px;line-height:1.7;
+}
+#loginLoading{text-align:center;color:var(--green);font-size:12px}
+
+/* DASHBOARD */
+#dashboard{display:none}
 .layout{min-height:100vh;display:grid;grid-template-columns:245px 1fr}
 .sidebar{
- background:var(--green);color:white;padding:22px 15px;
- position:sticky;top:0;height:100vh;overflow-y:auto;
+  background:var(--green);color:white;
+  padding:22px 15px;position:sticky;top:0;
+  height:100vh;overflow-y:auto;
 }
-.brand{display:flex;align-items:center;gap:10px;padding:5px 5px 24px;border-bottom:1px solid #ffffff25}
-.brand img{width:47px;height:47px;border-radius:50%;background:white}
-.brand strong{font-family:Georgia,serif;font-size:15px;letter-spacing:1px}
-.brand small{display:block;color:#c9d8cf;font-size:9px;letter-spacing:1.5px;margin-top:4px}
-.sidebar-label{font-size:9px;letter-spacing:2px;color:#a8c1b2;margin:25px 10px 9px}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  padding:5px 5px 24px;border-bottom:1px solid #ffffff25;
+}
+.brand img{width:45px;height:45px;border-radius:50%;background:white}
+.brand strong{font-family:Georgia,serif;font-size:14px;letter-spacing:1px}
+.brand small{
+  display:block;color:#c9d8cf;font-size:9px;
+  letter-spacing:1.4px;margin-top:4px;
+}
+.sidebar-label{
+  font-size:9px;letter-spacing:2px;
+  color:#a8c1b2;margin:25px 10px 9px;
+}
 .nav{display:flex;flex-direction:column;gap:5px}
 .nav button{
- width:100%;text-align:left;border:0;background:transparent;
- color:#d7e5dc;padding:12px 13px;border-radius:7px;
- font-size:12px;display:flex;gap:12px;align-items:center;
+  width:100%;text-align:left;border:0;
+  background:transparent;color:#d7e5dc;
+  padding:12px;border-radius:7px;
+  font-size:12px;display:flex;gap:12px;align-items:center;
 }
-.nav button:hover,.nav button.active{background:#ffffff19;color:#fff}
+.nav button:hover,.nav button.active{
+  background:#ffffff19;color:white;
+}
 .nav button.active{border-left:3px solid var(--gold)}
-.nav-icon{width:19px;text-align:center;color:var(--gold);font-size:15px}
-.sidebar-bottom{margin-top:35px;padding:14px 10px;border-top:1px solid #ffffff25}
+.nav-icon{width:19px;text-align:center;color:var(--gold)}
+.sidebar-bottom{
+  margin-top:30px;padding:14px 10px;
+  border-top:1px solid #ffffff25;
+}
 .sidebar-bottom small{color:#b7cabe;font-size:10px;line-height:1.8}
 .main{min-width:0}
 .topbar{
- height:75px;background:white;border-bottom:1px solid var(--line);
- display:flex;align-items:center;justify-content:space-between;
- padding:0 30px;position:sticky;top:0;z-index:10;
+  height:75px;background:white;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;position:sticky;top:0;z-index:10;
 }
 .topbar h2{font-size:16px;color:var(--green)}
 .topbar p{font-size:10px;color:var(--muted);margin-top:4px}
 .top-actions{display:flex;align-items:center;gap:12px}
-.demo-pill{background:#fff5dc;color:#896a24;padding:7px 11px;border-radius:30px;font-size:9px;font-weight:bold}
-.avatar{width:36px;height:36px;border-radius:50%;background:var(--green);color:white;display:grid;place-items:center;font-weight:bold}
+.avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:var(--green);color:white;
+  display:grid;place-items:center;font-weight:bold;
+}
+.logout{
+  background:white;border:1px solid var(--line);
+  color:var(--red);padding:9px 12px;
+  border-radius:5px;font-size:10px;font-weight:bold;
+}
 .content{padding:27px 30px;max-width:1500px;margin:auto}
 .view{display:none}
 .view.active{display:block}
-.page-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:23px}
-.page-title h1{font-family:Georgia,serif;color:var(--green);font-size:27px;font-weight:500}
+.page-title{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;margin-bottom:22px;
+}
+.page-title h1{
+  font-family:Georgia,serif;color:var(--green);
+  font-size:27px;font-weight:500;
+}
 .page-title p{font-size:11px;color:var(--muted);margin-top:6px}
+.panel{
+  background:white;border:1px solid var(--line);
+  border-radius:8px;padding:20px;margin-bottom:18px;
+}
+.panel h3{font-size:13px;color:var(--green);margin-bottom:12px}
+.panel p{font-size:11px;color:var(--muted);line-height:1.7}
+.notice{
+  padding:14px;background:#fff7e5;
+  border:1px solid #f0dfb6;border-radius:6px;
+  color:#785d26;font-size:11px;line-height:1.7;
+  margin-bottom:17px;
+}
+.info-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:13px;margin-bottom:20px;
+}
+.info-card{
+  background:white;border:1px solid var(--line);
+  padding:18px;border-radius:8px;
+}
+.info-card small{color:var(--muted);font-size:10px}
+.info-card strong{
+  display:block;color:var(--green);
+  font-family:Georgia,serif;font-size:21px;margin-top:9px;
+}
 .btn{
- border:0;border-radius:5px;padding:11px 15px;
- background:var(--green);color:white;font-size:11px;font-weight:bold;
+  background:var(--green);color:white;border:0;
+  padding:10px 15px;border-radius:5px;font-size:11px;
 }
-.btn:hover{background:var(--green2)}
-.btn-outline{background:white;color:var(--green);border:1px solid var(--line)}
-.btn-gold{background:var(--gold);color:#24382d}
-.btn-red{background:#fff0f0;color:var(--red)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:23px}
-.stat{
- background:white;border:1px solid var(--line);border-radius:8px;
- padding:19px;box-shadow:0 3px 15px #173b2705;
+.btn-outline{
+  background:white;color:var(--green);
+  border:1px solid var(--line);
 }
-.stat-top{display:flex;justify-content:space-between;align-items:center}
-.stat-label{font-size:10px;color:var(--muted)}
-.stat-icon{width:34px;height:34px;border-radius:8px;background:#f3f0e4;color:#96782e;display:grid;place-items:center}
-.stat-number{font-family:Georgia,serif;color:var(--green);font-size:29px;margin-top:12px}
-.stat-foot{font-size:9px;color:var(--muted);margin-top:4px}
-.grid-two{display:grid;grid-template-columns:1.4fr 1fr;gap:17px;margin-bottom:18px}
-.panel{background:white;border:1px solid var(--line);border-radius:8px;padding:20px;min-width:0}
-.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:17px}
-.panel-head h3{font-size:13px;color:var(--green)}
-.panel-head span{font-size:10px;color:var(--muted)}
-table{border-collapse:collapse;width:100%;font-size:10px}
-th{text-align:left;color:var(--muted);font-weight:600;background:#f8f9f6;padding:12px 9px;white-space:nowrap}
-td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a}
-tr:last-child td{border-bottom:0}
-.status{display:inline-block;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:bold}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:11px}
+th{
+  background:#f7f8f5;color:var(--muted);
+  text-align:left;padding:12px 9px;
+}
+td{padding:12px 9px;border-bottom:1px solid var(--line)}
+.status{
+  padding:5px 8px;border-radius:20px;
+  font-size:9px;font-weight:bold;
+}
 .status.green{background:#e7f4ec;color:#247047}
 .status.gold{background:#fff4dc;color:#98732b}
-.status.red{background:#fceaea;color:#a43f3f}
-.status.grey{background:#eef0ed;color:#69766d}
-.progress{height:7px;border-radius:10px;background:#edf0eb;overflow:hidden;margin-top:9px}
-.progress span{display:block;height:100%;background:var(--gold);border-radius:10px}
-.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.quick{
- border:1px solid var(--line);background:#fff;padding:15px;
- border-radius:7px;text-align:left;color:var(--green);
+.empty{
+  text-align:center;padding:28px;color:var(--muted);
+  font-size:11px;
 }
-.quick strong{display:block;font-size:11px;margin-top:8px}
-.quick small{font-size:9px;color:var(--muted)}
-.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
-.field{display:flex;flex-direction:column;gap:7px}
-.field.full{grid-column:1/-1}
-.field label{font-size:10px;font-weight:bold;color:#52645a}
-.field input,.field select,.field textarea{
- width:100%;border:1px solid #dfe5dd;background:white;
- border-radius:5px;padding:12px;font-size:12px;color:var(--ink);outline:none;
+.mobile-menu{
+  display:none;border:0;background:transparent;
+  font-size:22px;color:var(--green);
 }
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
-.field textarea{min-height:85px;resize:vertical}
-.help{font-size:9px;color:var(--muted);line-height:1.5}
-.photo-area{
- border:1px dashed #c9d4c8;border-radius:7px;padding:20px;
- display:flex;align-items:center;gap:17px;background:#fafbf8;
+#pageMessage{
+  font-size:11px;color:var(--muted);
+  margin-top:10px;line-height:1.6;
 }
-.photo-preview{
- width:85px;height:95px;border-radius:6px;background:#edf0e9;
- display:grid;place-items:center;overflow:hidden;color:#8c998f;font-size:11px;text-align:center;
-}
-.photo-preview img{width:100%;height:100%;object-fit:cover}
-.notice{padding:13px 15px;border-radius:6px;background:#fff7e5;border:1px solid #f0dfb6;color:#785d26;font-size:10px;line-height:1.7;margin-bottom:17px}
-.success{padding:13px 15px;border-radius:6px;background:#eaf5ed;color:#24623b;font-size:11px;margin-top:15px;display:none}
-.empty{text-align:center;padding:35px;color:var(--muted);font-size:11px}
-.search{max-width:240px;border:1px solid var(--line);padding:10px;border-radius:5px;font-size:11px}
-.section-note{font-size:10px;color:var(--muted);line-height:1.7;margin-bottom:15px}
-.mobile-menu{display:none;border:0;background:transparent;font-size:22px;color:var(--green)}
 @media(max-width:1000px){
- .layout{grid-template-columns:205px 1fr}
- .stats{grid-template-columns:repeat(2,1fr)}
- .grid-two{grid-template-columns:1fr}
+  .layout{grid-template-columns:205px 1fr}
+  .info-grid{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:700px){
- .layout{display:block}
- .sidebar{position:fixed;left:-260px;top:0;width:245px;z-index:30;transition:.25s}
- .sidebar.open{left:0}
- .mobile-menu{display:block}
- .topbar{padding:0 15px;height:65px}
- .content{padding:20px 14px}
- .stats{gap:9px}
- .stat{padding:13px}
- .stat-number{font-size:24px}
- .page-title{align-items:flex-start;flex-direction:column}
- .form-grid{grid-template-columns:1fr}
- .field.full{grid-column:auto}
- .panel{padding:14px;overflow-x:auto}
- .table-wrap{overflow-x:auto}
- .demo-pill{display:none}
+  .layout{display:block}
+  .sidebar{
+    position:fixed;left:-260px;top:0;width:245px;
+    z-index:30;transition:.25s;
+  }
+  .sidebar.open{left:0}
+  .mobile-menu{display:block}
+  .topbar{padding:0 13px;height:65px}
+  .content{padding:19px 13px}
+  .info-grid{grid-template-columns:1fr 1fr}
+  .page-title{align-items:flex-start;flex-direction:column}
+  .panel{padding:15px;overflow-x:auto}
+  .top-actions{gap:7px}
+  .logout{padding:8px}
+  .login-card{padding:25px}
 }
 </style>
 </head>
 
 <body>
+
+<!-- LOGIN SCREEN -->
+<section id="loginScreen">
+  <div class="login-card">
+    <div class="login-brand">
+      <img src="Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png"
+           alt="RIJAL AL-FAJR logo"
+           onerror="this.style.display='none'">
+      <h1>RIJAL AL-FAJR</h1>
+      <p>FOUNDER CONTROL PORTAL</p>
+    </div>
+
+    <h2>Welcome back</h2>
+    <p class="login-sub">Sign in to your Founder account.</p>
+
+    <div id="loginError" class="login-error"></div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" type="email"
+               placeholder="Enter your email"
+               autocomplete="username" required>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password"
+               placeholder="Enter your password"
+               autocomplete="current-password" required>
+      </div>
+
+      <button class="login-btn" id="loginButton" type="submit">
+        SIGN IN SECURELY
+      </button>
+    </form>
+
+    <div class="login-footer">
+      Secure access for authorised RIJAL AL-FAJR administrators.<br>
+      Fajr Consistency Initiative · Dakshina Kannada
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
 <div class="layout">
 
 <aside class="sidebar" id="sidebar">
   <div class="brand">
-    <img src="Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png" alt="RIJAL AL-FAJR logo">
+    <img src="Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png" alt="Logo">
     <div>
       <strong>RIJAL AL-FAJR</strong>
       <small>FOUNDER CONTROL</small>
@@ -197,436 +330,413 @@ tr:last-child td{border-bottom:0}
       <button class="mobile-menu" id="mobileMenu">☰</button>
       <div>
         <h2 id="topTitle">Founder Overview</h2>
-        <p>RIJAL AL-FAJR Management Platform</p>
+        <p id="signedInEmail">Authenticated Founder</p>
       </div>
     </div>
     <div class="top-actions">
-      <span class="demo-pill">INTERACTIVE DEMO</span>
-      <div class="avatar">F</div>
+      <div class="avatar" id="avatar">F</div>
+      <button class="logout" id="logoutButton">LOG OUT</button>
     </div>
   </header>
 
   <div class="content">
 
-  <!-- OVERVIEW -->
-  <section class="view active" id="overview">
-    <div class="page-title">
-      <div>
-        <h1>Founder Overview</h1>
-        <p>Welcome to your initiative control centre.</p>
+    <section class="view active" id="overview">
+      <div class="page-title">
+        <div>
+          <h1>Founder Overview</h1>
+          <p>Welcome to your initiative control centre.</p>
+        </div>
+        <span class="status green">FOUNDER VERIFIED</span>
       </div>
-      <button class="btn" onclick="showView('members')">+ New Membership</button>
-    </div>
 
-    <div class="notice">
-      DEMO MODE: These figures and records are sample information only.
-      This dashboard is not connected to a live database yet.
-    </div>
+      <div class="notice">
+        Your Founder login is connected to Supabase Authentication.
+        Database modules will become live as their secure access policies
+        and application operations are implemented.
+      </div>
 
-    <div class="stats">
-      <div class="stat"><div class="stat-top"><span class="stat-label">Participating Masjids</span><span class="stat-icon">⌂</span></div><div class="stat-number">12</div><div class="stat-foot">Sample registered masjids</div></div>
-      <div class="stat"><div class="stat-top"><span class="stat-label">Youth Members</span><span class="stat-icon">♙</span></div><div class="stat-number">248</div><div class="stat-foot">Sample eligible members</div></div>
-      <div class="stat"><div class="stat-top"><span class="stat-label">Cards Assigned</span><span class="stat-icon">▣</span></div><div class="stat-number">186</div><div class="stat-foot">Sample NFC assignments</div></div>
-      <div class="stat"><div class="stat-top"><span class="stat-label">Today's Attendance</span><span class="stat-icon">◷</span></div><div class="stat-number">173</div><div class="stat-foot">Sample verified attendance</div></div>
-    </div>
+      <div class="info-grid">
+        <div class="info-card"><small>Founder</small><strong id="founderName">Loading...</strong></div>
+        <div class="info-card"><small>Account role</small><strong>Founder</strong></div>
+        <div class="info-card"><small>Account status</small><strong>Active</strong></div>
+      </div>
 
-    <div class="grid-two">
       <div class="panel">
-        <div class="panel-head"><h3>Recent Membership Applications</h3><button class="btn btn-outline" onclick="showView('members')">View all</button></div>
+        <h3>Welcome to RIJAL AL-FAJR</h3>
+        <p>
+          Manage participating masjids, youth memberships, NFC cards,
+          Fajr attendance, the 40-day challenge, sponsorship and initiative
+          operations from this control centre.
+        </p>
+        <p id="pageMessage"></p>
+      </div>
+
+      <div class="panel">
+        <h3>Platform modules</h3>
         <div class="table-wrap">
-        <table>
-          <thead><tr><th>Participant</th><th>Masjid</th><th>Age</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr><td>Muhammad Afwan</td><td>Masjid Twaiba</td><td>12</td><td><span class="status gold">Pending</span></td></tr>
-            <tr><td>Muhammad Sinan</td><td>Masjid Noor</td><td>10</td><td><span class="status green">Approved</span></td></tr>
-            <tr><td>Abdullah Rahman</td><td>Masjid Twaiba</td><td>14</td><td><span class="status green">Approved</span></td></tr>
-          </tbody>
-        </table>
+          <table>
+            <thead><tr><th>Module</th><th>Connection status</th></tr></thead>
+            <tbody>
+              <tr><td>Authentication</td><td><span class="status green">Connected</span></td></tr>
+              <tr><td>Founder profile</td><td><span class="status green">Verified</span></td></tr>
+              <tr><td>Masjid management</td><td><span class="status gold">Integration pending</span></td></tr>
+              <tr><td>Memberships and photos</td><td><span class="status gold">Integration pending</span></td></tr>
+              <tr><td>NFC card management</td><td><span class="status gold">Integration pending</span></td></tr>
+              <tr><td>Fajr attendance</td><td><span class="status gold">Integration pending</span></td></tr>
+              <tr><td>40-day challenge</td><td><span class="status gold">Integration pending</span></td></tr>
+              <tr><td>Announcements and prizes</td><td><span class="status gold">Integration pending</span></td></tr>
+              <tr><td>Sponsorship and expenses</td><td><span class="status gold">Integration pending</span></td></tr>
+              <tr><td>Guardian notifications</td><td><span class="status gold">Integration pending</span></td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
+    </section>
 
+    <section class="view" id="mosques">
+      <div class="page-title"><div><h1>Masjid Management</h1><p>Manage participating masjids across Dakshina Kannada.</p></div></div>
+      <div class="panel"><h3>Masjid records</h3><p>Live masjid records will appear here after secure masjid policies and management operations are connected.</p><div class="empty">No live records loaded yet.</div></div>
+    </section>
+
+    <section class="view" id="members">
+      <div class="page-title"><div><h1>Membership Management</h1><p>Register and review eligible youth memberships.</p></div></div>
+      <div class="notice"><strong>Eligibility:</strong> Only children aged 8–15 are eligible. Original participant photograph, guardian details and guardian consent are required.</div>
+      <div class="panel"><h3>Membership applications</h3><p>Membership registration and approval will be enabled after secure participant, guardian, consent and private photo-storage policies are implemented.</p><div class="empty">No live records loaded yet.</div></div>
+    </section>
+
+    <section class="view" id="cards">
+      <div class="page-title"><div><h1>NFC Card Management</h1><p>Manage NFC card inventory and assignments.</p></div></div>
+      <div class="panel"><h3>Card inventory</h3><p>Card registration and assignment will be connected to the NFC inventory and assignment tables.</p><div class="empty">No live records loaded yet.</div></div>
+    </section>
+
+    <section class="view" id="attendance">
+      <div class="page-title"><div><h1>Fajr Attendance</h1><p>Monitor verified attendance from participating masjids.</p></div></div>
+      <div class="notice"><strong>Attendance window:</strong> 04:00 AM to 06:00 AM IST. Authorised masjid staff must verify physical presence.</div>
+      <div class="panel"><h3>Attendance records</h3><p>Only verified attendance records will count towards the 40-day challenge.</p><div class="empty">No live records loaded yet.</div></div>
+    </section>
+
+    <section class="view" id="challenges">
+      <div class="page-title"><div><h1>Challenge Progress</h1><p>Monitor consecutive Fajr attendance milestones.</p></div></div>
+      <div class="panel"><h3>40-day challenge</h3><p>A missed day resets the current challenge streak. Lifetime membership remains active.</p><div class="empty">No live challenge records loaded yet.</div></div>
+    </section>
+
+    <section class="view" id="announcements">
+      <div class="page-title"><div><h1>Announcements & Prizes</h1><p>Manage masjid announcements and rewards.</p></div></div>
+      <div class="panel"><h3>Announcements</h3><p>Masjid-specific and global announcements will be connected here.</p><div class="empty">No live announcements loaded yet.</div></div>
+    </section>
+
+    <section class="view" id="sponsors">
+      <div class="page-title"><div><h1>Sponsorship Management</h1><p>Record support received for the free initiative.</p></div></div>
+      <div class="panel"><h3>Sponsors and contributions</h3><p>Sponsor contact details and contribution records will remain private to authorised administrators.</p><div class="empty">No live sponsorship records loaded yet.</div></div>
+    </section>
+
+    <section class="view" id="expenses">
+      <div class="page-title"><div><h1>Expenses</h1><p>Maintain transparent programme expenditure records.</p></div></div>
+      <div class="panel"><h3>Initiative expenses</h3><p>Expense entries and private receipt storage will be connected after financial access policies are implemented.</p><div class="empty">No live expense records loaded yet.</div></div>
+    </section>
+
+    <section class="view" id="staff">
+      <div class="page-title"><div><h1>Staff Management</h1><p>Manage authorised masjid staff access.</p></div></div>
       <div class="panel">
-        <div class="panel-head"><h3>Quick Actions</h3><span>Shortcuts</span></div>
-        <div class="quick-grid">
-          <button class="quick" onclick="showView('mosques')">⌂<strong>Manage Masjids</strong><small>Applications and details</small></button>
-          <button class="quick" onclick="showView('members')">♙<strong>Memberships</strong><small>Review registrations</small></button>
-          <button class="quick" onclick="showView('cards')">▣<strong>Assign NFC Card</strong><small>Card inventory</small></button>
-          <button class="quick" onclick="showView('sponsors')">♡<strong>Sponsors</strong><small>Support records</small></button>
+        <h3>Platform roles</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Role</th><th>Access design</th></tr></thead>
+            <tbody>
+              <tr><td>Founder</td><td>Platform-wide administration</td></tr>
+              <tr><td>Masjid President</td><td>Assigned masjid only</td></tr>
+              <tr><td>Imam</td><td>Authorised masjid duties</td></tr>
+              <tr><td>Volunteer</td><td>Limited assigned duties</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="panel">
-      <div class="panel-head"><h3>Initiative Coverage</h3><span>Sample regional overview</span></div>
-      <p class="section-note">The platform will organise participating masjids by district, taluk and individual masjid.</p>
-      <div class="grid-two" style="margin:0">
-        <div><strong style="font-size:12px">Dakshina Kannada</strong><div class="progress"><span style="width:75%"></span></div><p class="section-note">Sample regional coverage</p></div>
-        <div><strong style="font-size:12px">Membership card distribution</strong><div class="progress"><span style="width:65%"></span></div><p class="section-note">Sample distribution progress</p></div>
-      </div>
-    </div>
-  </section>
+    <section class="view" id="reports">
+      <div class="page-title"><div><h1>Reports</h1><p>Review regional and masjid-wise activity.</p></div></div>
+      <div class="panel"><h3>Initiative reports</h3><p>Reports will be calculated from verified database records, not sample figures.</p><div class="empty">No live reports available yet.</div></div>
+    </section>
 
-  <!-- MASJIDS -->
-  <section class="view" id="mosques">
-    <div class="page-title"><div><h1>Masjid Management</h1><p>Manage participating masjids across Dakshina Kannada.</p></div><button class="btn" onclick="alert('Masjid creation will be connected to Supabase.')">+ Add Masjid</button></div>
-    <div class="panel">
-      <div class="panel-head"><h3>Participating Masjids</h3><input class="search" placeholder="Search masjid..." oninput="filterTable(this,'mosqueTable')"></div>
-      <div class="table-wrap"><table id="mosqueTable">
-        <thead><tr><th>Masjid</th><th>District</th><th>Taluk</th><th>Members</th><th>Status</th><th>Action</th></tr></thead>
-        <tbody>
-          <tr><td>Masjid Twaiba</td><td>Dakshina Kannada</td><td>Mangaluru</td><td>40</td><td><span class="status green">Active</span></td><td><button class="btn btn-outline" onclick="alert('Sample masjid details')">View</button></td></tr>
-          <tr><td>Masjid Noor</td><td>Dakshina Kannada</td><td>Ullal</td><td>32</td><td><span class="status green">Active</span></td><td><button class="btn btn-outline" onclick="alert('Sample masjid details')">View</button></td></tr>
-          <tr><td>Masjid Rahmaniya</td><td>Dakshina Kannada</td><td>Bantwal</td><td>25</td><td><span class="status gold">Review</span></td><td><button class="btn btn-outline" onclick="alert('Sample masjid details')">Review</button></td></tr>
-        </tbody>
-      </table></div>
-    </div>
-  </section>
-
-  <!-- MEMBERS -->
-  <section class="view" id="members">
-    <div class="page-title"><div><h1>Membership Registration</h1><p>Register and review eligible youth membership applications.</p></div></div>
-    <div class="notice"><strong>Eligibility:</strong> Only participants aged 8–15 on the registration date can become campaign members. An original participant photograph, guardian details and guardian consent are required.</div>
-
-    <div class="panel">
-      <div class="panel-head"><h3>New Participant Application</h3><span>All required fields must be completed</span></div>
-      <form id="memberForm">
-        <div class="form-grid">
-          <div class="field"><label>Participant full name *</label><input id="memberName" required placeholder="Enter participant's full name"></div>
-          <div class="field"><label>Date of birth *</label><input id="memberDob" type="date" required></div>
-          <div class="field"><label>Calculated age</label><input id="memberAge" readonly placeholder="Calculated automatically"></div>
-          <div class="field"><label>Participating masjid *</label>
-            <select id="memberMosque" required><option value="">Select masjid</option><option>Masjid Twaiba</option><option>Masjid Noor</option><option>Masjid Rahmaniya</option><option>Other participating masjid</option></select>
-          </div>
-
-          <div class="field full">
-            <label>Original participant photograph *</label>
-            <div class="photo-area">
-              <div class="photo-preview" id="photoPreview">Photo preview</div>
-              <div>
-                <input id="memberPhoto" type="file" accept="image/*" required>
-                <p class="help">Select a genuine photograph of the participant. This demo only previews the selected image; it does not upload or store it.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="field"><label>Parent / Guardian full name *</label><input id="guardianName" required placeholder="Guardian's full name"></div>
-          <div class="field"><label>Guardian phone number *</label><input id="guardianPhone" type="tel" required placeholder="Guardian contact number"></div>
-          <div class="field"><label>District *</label><select required><option value="">Select district</option><option>Dakshina Kannada</option></select></div>
-          <div class="field"><label>Taluk *</label><select required><option value="">Select taluk</option><option>Mangaluru</option><option>Bantwal</option><option>Belthangady</option><option>Puttur</option><option>Sullia</option><option>Other</option></select></div>
-          <div class="field full">
-            <label>Guardian consent *</label>
-            <label style="display:flex;flex-direction:row;align-items:flex-start;gap:9px;font-weight:normal">
-              <input type="checkbox" id="guardianConsent" required style="width:auto;margin-top:2px">
-              <span>I confirm that I am the parent or authorised guardian and consent to this child's participation and secure processing of the information required for the initiative.</span>
-            </label>
-          </div>
-          <div class="field full"><button class="btn" type="submit">Check Eligibility & Preview Application</button></div>
+    <section class="view" id="settings">
+      <div class="page-title"><div><h1>Platform Settings</h1><p>RIJAL AL-FAJR configuration.</p></div></div>
+      <div class="panel">
+        <h3>Initiative configuration</h3>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr><td>Initiative</td><td>RIJAL AL-FAJR</td></tr>
+              <tr><td>Region</td><td>Dakshina Kannada</td></tr>
+              <tr><td>Minimum age</td><td>8 years</td></tr>
+              <tr><td>Maximum age</td><td>15 years</td></tr>
+              <tr><td>Attendance opens</td><td>04:00 AM IST</td></tr>
+              <tr><td>Attendance closes</td><td>06:00 AM IST</td></tr>
+              <tr><td>Official email</td><td>rijalalfajrdk@gmail.com</td></tr>
+            </tbody>
+          </table>
         </div>
-      </form>
-      <div class="success" id="memberMessage"></div>
-    </div>
-
-    <div class="panel" style="margin-top:18px">
-      <div class="panel-head"><h3>Membership Records</h3><span>Illustrative sample data</span></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Membership ID</th><th>Participant</th><th>Masjid</th><th>Age</th><th>Status</th></tr></thead>
-        <tbody>
-          <tr><td>RAF-000001</td><td>Muhammad Afwan</td><td>Masjid Twaiba</td><td>12</td><td><span class="status green">Approved</span></td></tr>
-          <tr><td>RAF-000002</td><td>Muhammad Sinan</td><td>Masjid Noor</td><td>10</td><td><span class="status gold">Pending</span></td></tr>
-        </tbody>
-      </table></div>
-    </div>
-  </section>
-
-  <!-- NFC CARDS -->
-  <section class="view" id="cards">
-    <div class="page-title"><div><h1>NFC Card Management</h1><p>Manage card stock and membership assignments.</p></div><button class="btn" onclick="alert('Card stock registration will be connected to Supabase.')">+ Add Card Stock</button></div>
-    <div class="stats">
-      <div class="stat"><span class="stat-label">Total Cards</span><div class="stat-number">200</div></div>
-      <div class="stat"><span class="stat-label">Assigned</span><div class="stat-number">186</div></div>
-      <div class="stat"><span class="stat-label">Available</span><div class="stat-number">14</div></div>
-      <div class="stat"><span class="stat-label">Sponsored</span><div class="stat-number">80</div></div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Assign NFC Membership Card</h3><span>Sample assignment form</span></div>
-      <div class="form-grid">
-        <div class="field"><label>Membership ID</label><input placeholder="RAF-000001"></div>
-        <div class="field"><label>NFC card UID</label><input placeholder="Enter physical card UID"></div>
-        <div class="field"><label>Participant</label><input placeholder="Approved participant name"></div>
-        <div class="field"><label>Masjid</label><select><option>Select masjid</option><option>Masjid Twaiba</option><option>Masjid Noor</option></select></div>
-        <div class="field full"><button class="btn" onclick="alert('Card assignment will be securely saved after Supabase integration.')">Preview Card Assignment</button></div>
       </div>
-      <p class="section-note" style="margin-top:15px">A card must be assigned only to an approved membership. Each physical card UID must be unique. The NFC link will identify the member, but will not itself count as verified attendance.</p>
-    </div>
-  </section>
-
-  <!-- ATTENDANCE -->
-  <section class="view" id="attendance">
-    <div class="page-title"><div><h1>Fajr Attendance</h1><p>Monitor verified attendance from participating masjids.</p></div></div>
-    <div class="notice"><strong>Attendance window:</strong> 04:00 AM to 06:00 AM IST. Attendance submission closes at 06:00 AM. Authorised masjid staff must verify physical presence.</div>
-    <div class="stats">
-      <div class="stat"><span class="stat-label">Today's Verified</span><div class="stat-number">173</div></div>
-      <div class="stat"><span class="stat-label">Pending Verification</span><div class="stat-number">8</div></div>
-      <div class="stat"><span class="stat-label">Masjids Reporting</span><div class="stat-number">10</div></div>
-      <div class="stat"><span class="stat-label">Attendance Window</span><div class="stat-number" style="font-size:19px">4–6 AM</div></div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Recent Attendance Records</h3><span>Sample data</span></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Participant</th><th>Membership ID</th><th>Masjid</th><th>Time</th><th>Verification</th></tr></thead>
-        <tbody>
-          <tr><td>Muhammad Afwan</td><td>RAF-000001</td><td>Masjid Twaiba</td><td>05:12 AM</td><td><span class="status green">Verified</span></td></tr>
-          <tr><td>Muhammad Sinan</td><td>RAF-000002</td><td>Masjid Noor</td><td>05:19 AM</td><td><span class="status green">Verified</span></td></tr>
-          <tr><td>Abdullah Rahman</td><td>RAF-000003</td><td>Masjid Twaiba</td><td>05:25 AM</td><td><span class="status gold">Pending</span></td></tr>
-        </tbody>
-      </table></div>
-    </div>
-  </section>
-
-  <!-- CHALLENGES -->
-  <section class="view" id="challenges">
-    <div class="page-title"><div><h1>Challenge Progress</h1><p>Monitor consecutive Fajr attendance milestones.</p></div></div>
-    <div class="panel">
-      <div class="panel-head"><h3>40 Consecutive Days</h3><span>Sample progress</span></div>
-      <p class="section-note">A missed day resets the current challenge streak to zero. The participant's lifetime membership remains active.</p>
-      <table>
-        <thead><tr><th>Participant</th><th>Masjid</th><th>Current Streak</th><th>Progress</th><th>Status</th></tr></thead>
-        <tbody>
-          <tr><td>Muhammad Afwan</td><td>Masjid Twaiba</td><td>12 days</td><td>30%</td><td><span class="status gold">In progress</span></td></tr>
-          <tr><td>Muhammad Sinan</td><td>Masjid Noor</td><td>40 days</td><td>100%</td><td><span class="status green">Completed</span></td></tr>
-          <tr><td>Abdullah Rahman</td><td>Masjid Twaiba</td><td>0 days</td><td>0%</td><td><span class="status red">Reset</span></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- ANNOUNCEMENTS -->
-  <section class="view" id="announcements">
-    <div class="page-title"><div><h1>Announcements & Prizes</h1><p>Manage masjid announcements and reward information.</p></div></div>
-    <div class="panel">
-      <div class="panel-head"><h3>Create Announcement</h3><span>Sample form</span></div>
-      <div class="form-grid">
-        <div class="field"><label>Announcement title</label><input placeholder="Fajr programme announcement"></div>
-        <div class="field"><label>Target masjid</label><select><option>Select masjid</option><option>All participating masjids</option><option>Masjid Twaiba</option><option>Masjid Noor</option></select></div>
-        <div class="field"><label>Prize / announcement type</label><select><option>General announcement</option><option>Prize announcement</option><option>Programme update</option></select></div>
-        <div class="field"><label>Poster image</label><input type="file" accept="image/*"></div>
-        <div class="field full"><label>Details</label><textarea placeholder="Write announcement details..."></textarea></div>
-        <div class="field full"><button class="btn" onclick="alert('Announcement publishing will be connected to Supabase.')">Preview Announcement</button></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SPONSORS -->
-  <section class="view" id="sponsors">
-    <div class="page-title"><div><h1>Sponsorship Management</h1><p>Record support received for the free initiative.</p></div><button class="btn" onclick="alert('Sponsor registration will be connected to Supabase.')">+ Add Sponsor</button></div>
-    <div class="stats">
-      <div class="stat"><span class="stat-label">Sponsors</span><div class="stat-number">8</div></div>
-      <div class="stat"><span class="stat-label">Sample Contributions</span><div class="stat-number">₹25,000</div></div>
-      <div class="stat"><span class="stat-label">Cards Sponsored</span><div class="stat-number">80</div></div>
-      <div class="stat"><span class="stat-label">Cards Available</span><div class="stat-number">14</div></div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Sponsor Records</h3><span>Illustrative records</span></div>
-      <table>
-        <thead><tr><th>Sponsor</th><th>Contribution</th><th>Cards Sponsored</th><th>Purpose</th></tr></thead>
-        <tbody>
-          <tr><td>Supporter A</td><td>₹5,000</td><td>50</td><td>NFC cards</td></tr>
-          <tr><td>Supporter B</td><td>₹2,000</td><td>20</td><td>Printing</td></tr>
-          <tr><td>Supporter C</td><td>₹1,000</td><td>10</td><td>Materials</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- EXPENSES -->
-  <section class="view" id="expenses">
-    <div class="page-title"><div><h1>Expenses</h1><p>Maintain transparent programme expenditure records.</p></div></div>
-    <div class="panel">
-      <div class="panel-head"><h3>Record an Expense</h3></div>
-      <div class="form-grid">
-        <div class="field"><label>Expense category</label><select><option>NFC cards</option><option>Printing</option><option>Packaging</option><option>Technology</option><option>Other</option></select></div>
-        <div class="field"><label>Amount (₹)</label><input type="number" placeholder="Enter amount"></div>
-        <div class="field"><label>Date</label><input type="date"></div>
-        <div class="field"><label>Receipt</label><input type="file" accept="image/*,.pdf"></div>
-        <div class="field full"><label>Description</label><textarea placeholder="Expense details"></textarea></div>
-        <div class="field full"><button class="btn" onclick="alert('Expense records will be connected to Supabase.')">Preview Expense</button></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- STAFF -->
-  <section class="view" id="staff">
-    <div class="page-title"><div><h1>Staff Management</h1><p>Control authorised masjid staff access.</p></div></div>
-    <div class="panel">
-      <div class="panel-head"><h3>Staff Roles</h3></div>
-      <table>
-        <thead><tr><th>Role</th><th>Access</th><th>Permission</th></tr></thead>
-        <tbody>
-          <tr><td>Founder</td><td>Platform-wide</td><td>Full administration</td></tr>
-          <tr><td>Masjid President</td><td>Assigned masjid</td><td>Masjid management</td></tr>
-          <tr><td>Imam / Ustad</td><td>Assigned masjid</td><td>Attendance verification</td></tr>
-          <tr><td>Authorised Volunteer</td><td>Assigned masjid</td><td>Limited assigned tasks</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- REPORTS -->
-  <section class="view" id="reports">
-    <div class="page-title"><div><h1>Reports</h1><p>Review regional and masjid-wise activity.</p></div><button class="btn btn-outline" onclick="window.print()">Print demo report</button></div>
-    <div class="panel">
-      <div class="panel-head"><h3>Sample Regional Report</h3></div>
-      <table>
-        <thead><tr><th>Metric</th><th>Sample Total</th></tr></thead>
-        <tbody>
-          <tr><td>Participating masjids</td><td>12</td></tr>
-          <tr><td>Approved youth memberships</td><td>248</td></tr>
-          <tr><td>NFC cards assigned</td><td>186</td></tr>
-          <tr><td>Today's verified attendance</td><td>173</td></tr>
-          <tr><td>Challenge completions</td><td>26</td></tr>
-          <tr><td>Recorded sponsors</td><td>8</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- SETTINGS -->
-  <section class="view" id="settings">
-    <div class="page-title"><div><h1>Platform Settings</h1><p>Initiative configuration preview.</p></div></div>
-    <div class="panel">
-      <div class="panel-head"><h3>RIJAL AL-FAJR Configuration</h3></div>
-      <div class="form-grid">
-        <div class="field"><label>Initiative name</label><input value="RIJAL AL-FAJR" readonly></div>
-        <div class="field"><label>Region</label><input value="Dakshina Kannada" readonly></div>
-        <div class="field"><label>Minimum eligible age</label><input value="8 years" readonly></div>
-        <div class="field"><label>Maximum eligible age</label><input value="15 years" readonly></div>
-        <div class="field"><label>Attendance opens</label><input value="04:00 AM IST" readonly></div>
-        <div class="field"><label>Attendance closes</label><input value="06:00 AM IST" readonly></div>
-        <div class="field"><label>Contact email</label><input value="rijalalfajrdk@gmail.com" readonly></div>
-      </div>
-    </div>
-  </section>
+    </section>
 
   </div>
 </main>
 </div>
+</section>
 
 <script>
-const titles={
- overview:"Founder Overview",
- mosques:"Masjid Management",
- members:"Membership Management",
- cards:"NFC Card Management",
- attendance:"Fajr Attendance",
- challenges:"Challenge Progress",
- announcements:"Announcements & Prizes",
- sponsors:"Sponsorship Management",
- expenses:"Expenses",
- staff:"Staff Management",
- reports:"Reports",
- settings:"Platform Settings"
+/* ==========================================
+   RIJAL AL-FAJR SUPABASE CONFIGURATION
+   Replace both placeholders with your values.
+   NEVER put the service_role key here.
+========================================== */
+
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_PUBLISHABLE_KEY = "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
+
+/* ========================================== */
+
+const loginScreen = document.getElementById("loginScreen");
+const dashboard = document.getElementById("dashboard");
+const loginError = document.getElementById("loginError");
+const loginButton = document.getElementById("loginButton");
+
+let supabaseClient = null;
+let currentProfile = null;
+
+function showError(message) {
+  loginError.textContent = message;
+  loginError.style.display = "block";
+}
+
+function clearError() {
+  loginError.textContent = "";
+  loginError.style.display = "none";
+}
+
+function showLogin() {
+  dashboard.style.display = "none";
+  loginScreen.style.display = "flex";
+}
+
+function showDashboard() {
+  loginScreen.style.display = "none";
+  dashboard.style.display = "block";
+}
+
+function configIsValid() {
+  return SUPABASE_URL.startsWith("https://") &&
+    !SUPABASE_URL.includes("YOUR_") &&
+    SUPABASE_PUBLISHABLE_KEY.length > 20 &&
+    !SUPABASE_PUBLISHABLE_KEY.includes("YOUR_");
+}
+
+async function verifyFounder(session) {
+  if (!session || !session.user) {
+    currentProfile = null;
+    showLogin();
+    return false;
+  }
+
+  const userId = session.user.id;
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("user_id,full_name,email,role,is_active")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Profile verification failed:", error);
+    await supabaseClient.auth.signOut();
+    showLogin();
+    showError(
+      "Unable to verify your Founder profile. Check that the own-profile SELECT policy was created successfully."
+    );
+    return false;
+  }
+
+  if (!data || data.role !== "founder" || data.is_active !== true) {
+    await supabaseClient.auth.signOut();
+    showLogin();
+    showError(
+      "Access denied. This account does not have an active Founder role."
+    );
+    return false;
+  }
+
+  currentProfile = data;
+
+  document.getElementById("founderName").textContent =
+    data.full_name || "Founder";
+
+  document.getElementById("signedInEmail").textContent =
+    data.email || session.user.email || "";
+
+  document.getElementById("avatar").textContent =
+    (data.full_name || "F").trim().charAt(0).toUpperCase();
+
+  showDashboard();
+  clearError();
+
+  return true;
+}
+
+/* LOGIN */
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clearError();
+
+  if (!supabaseClient) {
+    showError("Supabase is not configured. Add your Project URL and Publishable key in the code.");
+    return;
+  }
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  loginButton.disabled = true;
+  loginButton.textContent = "VERIFYING ACCOUNT...";
+
+  try {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    await verifyFounder(data.session);
+
+  } catch (error) {
+    console.error(error);
+    showError(error.message || "Login failed. Please check your email and password.");
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = "SIGN IN SECURELY";
+  }
+});
+
+/* LOGOUT */
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  if (!supabaseClient) return;
+
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert("Logout failed: " + error.message);
+    return;
+  }
+
+  currentProfile = null;
+  showLogin();
+  document.getElementById("password").value = "";
+});
+
+/* NAVIGATION */
+const titles = {
+  overview:"Founder Overview",
+  mosques:"Masjid Management",
+  members:"Membership Management",
+  cards:"NFC Card Management",
+  attendance:"Fajr Attendance",
+  challenges:"Challenge Progress",
+  announcements:"Announcements & Prizes",
+  sponsors:"Sponsorship Management",
+  expenses:"Expenses",
+  staff:"Staff Management",
+  reports:"Reports",
+  settings:"Platform Settings"
 };
 
-function showView(id){
- document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
- document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
- const view=document.getElementById(id);
- if(view)view.classList.add("active");
- const button=document.querySelector('.nav button[data-view="'+id+'"]');
- if(button)button.classList.add("active");
- document.getElementById("topTitle").textContent=titles[id]||"Founder Dashboard";
- document.getElementById("sidebar").classList.remove("open");
- window.scrollTo({top:0,behavior:"smooth"});
+function showView(id) {
+  if (!currentProfile || currentProfile.role !== "founder") return;
+
+  document.querySelectorAll(".view").forEach(view => {
+    view.classList.remove("active");
+  });
+
+  document.querySelectorAll(".nav button").forEach(button => {
+    button.classList.remove("active");
+  });
+
+  const view = document.getElementById(id);
+  if (view) view.classList.add("active");
+
+  const button = document.querySelector(
+    '.nav button[data-view="' + id + '"]'
+  );
+
+  if (button) button.classList.add("active");
+
+  document.getElementById("topTitle").textContent =
+    titles[id] || "Founder Dashboard";
+
+  document.getElementById("sidebar").classList.remove("open");
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-document.querySelectorAll(".nav button").forEach(button=>{
- button.addEventListener("click",()=>showView(button.dataset.view));
+document.querySelectorAll(".nav button").forEach(button => {
+  button.addEventListener("click", () => showView(button.dataset.view));
 });
 
-document.getElementById("mobileMenu").addEventListener("click",()=>{
- document.getElementById("sidebar").classList.toggle("open");
+document.getElementById("mobileMenu").addEventListener("click", () => {
+  document.getElementById("sidebar").classList.toggle("open");
 });
 
-function calculateAge(dateString){
- if(!dateString)return null;
- const birth=new Date(dateString+"T00:00:00");
- const today=new Date();
- let age=today.getFullYear()-birth.getFullYear();
- const month=today.getMonth()-birth.getMonth();
- if(month<0||(month===0&&today.getDate()<birth.getDate()))age--;
- return age;
+/* INITIALISE SUPABASE */
+async function initialiseApp() {
+  if (!configIsValid()) {
+    showLogin();
+    showError(
+      "Setup required: add your Supabase Project URL and Publishable key in the configuration section of index.html."
+    );
+    return;
+  }
+
+  if (!window.supabase || !window.supabase.createClient) {
+    showLogin();
+    showError("Supabase library could not load. Check your internet connection and refresh.");
+    return;
+  }
+
+  supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY,
+    {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    }
+  );
+
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) {
+    showLogin();
+    showError("Could not restore your login session. Please sign in again.");
+    return;
+  }
+
+  if (data.session) {
+    await verifyFounder(data.session);
+  } else {
+    showLogin();
+  }
+
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT") {
+      currentProfile = null;
+      showLogin();
+    }
+  });
 }
 
-const dob=document.getElementById("memberDob");
-const ageField=document.getElementById("memberAge");
-dob.max=new Date().toISOString().split("T")[0];
-
-dob.addEventListener("change",()=>{
- const age=calculateAge(dob.value);
- ageField.value=age===null?"":age+" years";
- if(age!==null&&(age<8||age>15)){
-  ageField.style.borderColor="#b94c4c";
- }else{
-  ageField.style.borderColor="#23804a";
- }
-});
-
-document.getElementById("memberPhoto").addEventListener("change",event=>{
- const file=event.target.files[0];
- const preview=document.getElementById("photoPreview");
- if(!file){preview.textContent="Photo preview";return;}
- if(!file.type.startsWith("image/")){
-  alert("Please select an image file.");
-  event.target.value="";
-  return;
- }
- const reader=new FileReader();
- reader.onload=()=>{
-  preview.innerHTML="";
-  const img=document.createElement("img");
-  img.src=reader.result;
-  img.alt="Selected photo preview";
-  preview.appendChild(img);
- };
- reader.readAsDataURL(file);
-});
-
-document.getElementById("memberForm").addEventListener("submit",event=>{
- event.preventDefault();
- const age=calculateAge(dob.value);
- const message=document.getElementById("memberMessage");
- message.style.display="block";
-
- if(age===null){
-  message.style.display="none";
-  alert("Please enter a valid date of birth.");
-  return;
- }
- if(age<8||age>15){
-  message.style.background="#fceaea";
-  message.style.color="#a43f3f";
-  message.textContent="Not eligible: RIJAL AL-FAJR campaign membership is only available to participants aged 8 to 15.";
-  return;
- }
- if(!document.getElementById("memberPhoto").files.length){
-  alert("An original participant photograph is required.");
-  return;
- }
- if(!document.getElementById("guardianConsent").checked){
-  alert("Parent or guardian consent is required.");
-  return;
- }
- message.style.background="#eaf5ed";
- message.style.color="#24623b";
- message.textContent="Demo check successful. Age eligibility and required fields are complete. This application has NOT been saved or submitted. Supabase connection and founder approval will be added in the next development stage.";
-});
-
-function filterTable(input,tableId){
- const query=input.value.toLowerCase();
- document.querySelectorAll("#"+tableId+" tbody tr").forEach(row=>{
-  row.style.display=row.textContent.toLowerCase().includes(query)?"":"none";
- });
-}
+initialiseApp();
 </script>
+
 </body>
 </html>
