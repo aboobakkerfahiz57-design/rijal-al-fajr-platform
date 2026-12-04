@@ -5,196 +5,126 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#073d30">
-<title>Founder Dashboard | RIJAL AL-FAJR</title>
+<title>Founder Control Centre | RIJAL AL-FAJR</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-:root{
-  --green:#073d30;
-  --green2:#105640;
-  --gold:#c9a653;
-  --cream:#f7f7f1;
-  --white:#fff;
-  --ink:#19382d;
-  --muted:#7b8980;
-  --line:#e8ebe5;
-  --red:#b94c4c;
-  --shadow:0 8px 30px rgba(20,55,40,.07);
-}
+:root{--g:#073d30;--g2:#105640;--gold:#c9a653;--ink:#19382d;--muted:#7b8980;--line:#e8ebe5;--red:#b94c4c}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f4f6f2;color:var(--ink)}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
 .layout{min-height:100vh;display:grid;grid-template-columns:245px 1fr}
-.sidebar{
- background:var(--green);color:white;padding:22px 15px;
- position:sticky;top:0;height:100vh;overflow-y:auto;
-}
+.sidebar{background:var(--g);color:white;padding:22px 15px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:5px 5px 24px;border-bottom:1px solid #ffffff25}
 .brand img{width:47px;height:47px;border-radius:50%;background:white;object-fit:contain}
 .brand strong{font-family:Georgia,serif;font-size:15px;letter-spacing:1px}
 .brand small{display:block;color:#c9d8cf;font-size:9px;letter-spacing:1.5px;margin-top:4px}
 .sidebar-label{font-size:9px;letter-spacing:2px;color:#a8c1b2;margin:25px 10px 9px}
 .nav{display:flex;flex-direction:column;gap:5px}
-.nav button{
- width:100%;text-align:left;border:0;background:transparent;
- color:#d7e5dc;padding:12px 13px;border-radius:7px;
- font-size:12px;display:flex;gap:12px;align-items:center;
-}
+.nav button{width:100%;text-align:left;border:0;background:transparent;color:#d7e5dc;padding:12px 13px;border-radius:7px;font-size:12px;display:flex;gap:12px;align-items:center}
 .nav button:hover,.nav button.active{background:#ffffff19;color:#fff}
 .nav button.active{border-left:3px solid var(--gold)}
-.nav-icon{width:19px;text-align:center;color:var(--gold);font-size:15px}
+.nav-icon{width:19px;text-align:center;color:var(--gold)}
 .sidebar-bottom{margin-top:35px;padding:14px 10px;border-top:1px solid #ffffff25}
 .sidebar-bottom small{color:#b7cabe;font-size:10px;line-height:1.8}
 .main{min-width:0}
-.topbar{
- height:75px;background:white;border-bottom:1px solid var(--line);
- display:flex;align-items:center;justify-content:space-between;
- padding:0 30px;position:sticky;top:0;z-index:10;
-}
-.topbar h2{font-size:16px;color:var(--green)}
+.topbar{height:75px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:10}
+.topbar h2{font-size:16px;color:var(--g)}
 .topbar p{font-size:10px;color:var(--muted);margin-top:4px}
 .top-actions{display:flex;align-items:center;gap:12px}
 .live-pill{background:#e7f4ec;color:#247047;padding:7px 11px;border-radius:30px;font-size:9px;font-weight:bold}
-.avatar{width:36px;height:36px;border-radius:50%;background:var(--green);color:white;display:grid;place-items:center;font-weight:bold}
-.logout-btn{border:1px solid var(--line);background:white;color:var(--green);padding:9px 12px;border-radius:5px;font-size:10px}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--g);color:white;display:grid;place-items:center;font-weight:bold}
+.logout-btn{border:1px solid var(--line);background:white;color:var(--g);padding:9px 12px;border-radius:5px;font-size:10px}
 .content{padding:27px 30px;max-width:1500px;margin:auto}
-.view{display:none}
-.view.active{display:block}
+.view{display:none}.view.active{display:block}
 .page-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:23px}
-.page-title h1{font-family:Georgia,serif;color:var(--green);font-size:27px;font-weight:500}
+.page-title h1{font-family:Georgia,serif;color:var(--g);font-size:27px;font-weight:500}
 .page-title p{font-size:11px;color:var(--muted);margin-top:6px}
-.btn{border:0;border-radius:5px;padding:11px 15px;background:var(--green);color:white;font-size:11px;font-weight:bold}
-.btn:hover{background:var(--green2)}
-.btn-outline{background:white;color:var(--green);border:1px solid var(--line)}
+.btn{border:0;border-radius:5px;padding:11px 15px;background:var(--g);color:white;font-size:11px;font-weight:bold}
+.btn:hover{background:var(--g2)}
+.btn-outline{background:white;color:var(--g);border:1px solid var(--line)}
 .btn-gold{background:var(--gold);color:#24382d}
 .btn-red{background:#fff0f0;color:var(--red);border:1px solid #f2dada}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:23px}
-.stat{background:white;border:1px solid var(--line);border-radius:8px;padding:19px;box-shadow:0 3px 15px #173b2705}
-.stat-top{display:flex;justify-content:space-between;align-items:center}
+.stat{background:white;border:1px solid var(--line);border-radius:8px;padding:19px}
 .stat-label{font-size:10px;color:var(--muted)}
-.stat-icon{width:34px;height:34px;border-radius:8px;background:#f3f0e4;color:#96782e;display:grid;place-items:center}
-.stat-number{font-family:Georgia,serif;color:var(--green);font-size:29px;margin-top:12px}
-.stat-foot{font-size:9px;color:var(--muted);margin-top:4px}
-.grid-two{display:grid;grid-template-columns:1.4fr 1fr;gap:17px;margin-bottom:18px}
+.stat-number{font-family:Georgia,serif;color:var(--g);font-size:29px;margin-top:12px}
 .panel{background:white;border:1px solid var(--line);border-radius:8px;padding:20px;min-width:0;margin-bottom:18px}
 .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:17px}
-.panel-head h3{font-size:13px;color:var(--green)}
+.panel-head h3{font-size:13px;color:var(--g)}
 .panel-head span{font-size:10px;color:var(--muted)}
 table{border-collapse:collapse;width:100%;font-size:10px}
 th{text-align:left;color:var(--muted);font-weight:600;background:#f8f9f6;padding:12px 9px;white-space:nowrap}
 td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-align:middle}
-tr:last-child td{border-bottom:0}
 .status{display:inline-block;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:bold}
 .status.green{background:#e7f4ec;color:#247047}
 .status.gold{background:#fff4dc;color:#98732b}
 .status.red{background:#fceaea;color:#a43f3f}
 .status.grey{background:#eef0ed;color:#69766d}
-.progress{height:7px;border-radius:10px;background:#edf0eb;overflow:hidden;margin-top:9px}
-.progress span{display:block;height:100%;background:var(--gold);border-radius:10px}
-.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.quick{border:1px solid var(--line);background:#fff;padding:15px;border-radius:7px;text-align:left;color:var(--green)}
-.quick strong{display:block;font-size:11px;margin-top:8px}
-.quick small{font-size:9px;color:var(--muted)}
 .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
 .field{display:flex;flex-direction:column;gap:7px}
 .field.full{grid-column:1/-1}
 .field label{font-size:10px;font-weight:bold;color:#52645a}
-.field input,.field select,.field textarea{
- width:100%;border:1px solid #dfe5dd;background:white;
- border-radius:5px;padding:12px;font-size:12px;color:var(--ink);outline:none;
-}
+.field input,.field select,.field textarea{width:100%;border:1px solid #dfe5dd;background:white;border-radius:5px;padding:12px;font-size:12px;color:var(--ink);outline:none}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
 .field textarea{min-height:85px;resize:vertical}
 .help{font-size:9px;color:var(--muted);line-height:1.5}
-.photo-area{border:1px dashed #c9d4c8;border-radius:7px;padding:20px;display:flex;align-items:center;gap:17px;background:#fafbf8}
-.photo-preview{width:85px;height:95px;border-radius:6px;background:#edf0e9;display:grid;place-items:center;overflow:hidden;color:#8c998f;font-size:11px;text-align:center}
-.photo-preview img{width:100%;height:100%;object-fit:cover}
 .notice{padding:13px 15px;border-radius:6px;background:#fff7e5;border:1px solid #f0dfb6;color:#785d26;font-size:10px;line-height:1.7;margin-bottom:17px}
-.success{padding:13px 15px;border-radius:6px;background:#eaf5ed;color:#24623b;font-size:11px;margin-top:15px;display:none}
+.message{padding:12px;border-radius:6px;font-size:11px;margin-top:12px;display:none;line-height:1.5}
+.message.success{display:block;background:#eaf5ed;color:#24623b}
+.message.error{display:block;background:#fceaea;color:#a43f3f}
 .empty{text-align:center;padding:35px;color:var(--muted);font-size:11px}
 .search{max-width:240px;border:1px solid var(--line);padding:10px;border-radius:5px;font-size:11px}
 .section-note{font-size:10px;color:var(--muted);line-height:1.7;margin-bottom:15px}
-.mobile-menu{display:none;border:0;background:transparent;font-size:22px;color:var(--green)}
-.auth-screen{
- min-height:100vh;display:flex;align-items:center;justify-content:center;
- padding:20px;background:linear-gradient(135deg,#073d30,#105640);
-}
+.table-wrap{overflow-x:auto}
+.mobile-menu{display:none;border:0;background:transparent;font-size:22px;color:var(--g)}
+.auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#073d30,#105640)}
 .auth-card{width:100%;max-width:410px;background:#fff;padding:35px;border-radius:12px;box-shadow:0 20px 60px #0003}
 .auth-logo{width:76px;height:76px;display:block;object-fit:contain;margin:0 auto 17px}
-.auth-card h1{font-family:Georgia,serif;color:#073d30;text-align:center;font-size:25px}
-.auth-card>p{text-align:center;color:#7b8980;font-size:11px;margin:9px 0 25px}
+.auth-card h1{font-family:Georgia,serif;color:var(--g);text-align:center;font-size:25px}
+.auth-card>p{text-align:center;color:var(--muted);font-size:11px;margin:9px 0 25px}
 .auth-card .field{margin-bottom:15px}
 .auth-error{display:none;background:#fceaea;color:#a43f3f;padding:12px;border-radius:6px;font-size:11px;margin-bottom:15px}
 .auth-submit{width:100%;margin-top:8px}
 #appShell{display:none}
-.table-wrap{overflow-x:auto}
-.live-message{font-size:10px;color:var(--muted);margin-bottom:12px;line-height:1.6}
-@media(max-width:1000px){
- .layout{grid-template-columns:205px 1fr}
- .stats{grid-template-columns:repeat(2,1fr)}
- .grid-two{grid-template-columns:1fr}
-}
+.photo-area{border:1px dashed #c9d4c8;border-radius:7px;padding:20px;display:flex;align-items:center;gap:17px;background:#fafbf8}
+.photo-preview{width:85px;height:95px;border-radius:6px;background:#edf0e9;display:grid;place-items:center;overflow:hidden;color:#8c998f;font-size:11px;text-align:center}
+.photo-preview img{width:100%;height:100%;object-fit:cover}
+@media(max-width:1000px){.layout{grid-template-columns:205px 1fr}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){
- .layout{display:block}
- .sidebar{position:fixed;left:-260px;top:0;width:245px;z-index:30;transition:.25s}
- .sidebar.open{left:0}
- .mobile-menu{display:block}
- .topbar{padding:0 15px;height:65px}
- .content{padding:20px 14px}
- .stats{gap:9px}
- .stat{padding:13px}
- .stat-number{font-size:24px}
- .page-title{align-items:flex-start;flex-direction:column}
- .form-grid{grid-template-columns:1fr}
- .field.full{grid-column:auto}
- .panel{padding:14px;overflow-x:auto}
- .demo-pill{display:none}
- .top-actions{gap:6px}
- .logout-btn{padding:8px}
+.layout{display:block}.sidebar{position:fixed;left:-260px;top:0;width:245px;z-index:30;transition:.25s}
+.sidebar.open{left:0}.mobile-menu{display:block}.topbar{padding:0 15px;height:65px}
+.content{padding:20px 14px}.stats{gap:9px}.stat{padding:13px}
+.stat-number{font-size:24px}.page-title{align-items:flex-start;flex-direction:column}
+.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}
+.panel{padding:14px;overflow-x:auto}.top-actions{gap:6px}.logout-btn{padding:8px}
 }
 </style>
 </head>
-
 <body>
 
-<!-- FOUNDER LOGIN -->
 <section class="auth-screen" id="loginScreen">
   <div class="auth-card">
     <img class="auth-logo" src="Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png" alt="RIJAL AL-FAJR">
     <h1>Founder Login</h1>
     <p>RIJAL AL-FAJR · FOUNDER CONTROL CENTRE</p>
-
     <div class="auth-error" id="loginError"></div>
-
     <form id="loginForm">
-      <div class="field">
-        <label>Email address</label>
-        <input id="loginEmail" type="email" required autocomplete="username" placeholder="Founder email">
-      </div>
-      <div class="field">
-        <label>Password</label>
-        <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Enter your password">
-      </div>
+      <div class="field"><label>Email address</label><input id="loginEmail" type="email" required autocomplete="username" placeholder="Founder email"></div>
+      <div class="field"><label>Password</label><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Enter password"></div>
       <button class="btn auth-submit" id="loginButton" type="submit">Secure Founder Login</button>
     </form>
     <p style="margin-top:18px;font-size:9px">Authorised founder access only</p>
   </div>
 </section>
 
-<!-- FOUNDER APPLICATION -->
 <div class="layout" id="appShell">
-
 <aside class="sidebar" id="sidebar">
   <div class="brand">
-    <img src="Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png" alt="RIJAL AL-FAJR logo">
-    <div>
-      <strong>RIJAL AL-FAJR</strong>
-      <small>FOUNDER CONTROL</small>
-    </div>
+    <img src="Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png" alt="Logo">
+    <div><strong>RIJAL AL-FAJR</strong><small>FOUNDER CONTROL</small></div>
   </div>
-
   <div class="sidebar-label">MAIN MENU</div>
   <nav class="nav">
     <button class="active" data-view="overview"><span class="nav-icon">⌂</span>Overview</button>
@@ -205,7 +135,6 @@ tr:last-child td{border-bottom:0}
     <button data-view="challenges"><span class="nav-icon">✦</span>Challenge Progress</button>
     <button data-view="announcements"><span class="nav-icon">▧</span>Announcements & Prizes</button>
   </nav>
-
   <div class="sidebar-label">OPERATIONS</div>
   <nav class="nav">
     <button data-view="sponsors"><span class="nav-icon">♡</span>Sponsorship</button>
@@ -214,775 +143,471 @@ tr:last-child td{border-bottom:0}
     <button data-view="reports"><span class="nav-icon">▥</span>Reports</button>
     <button data-view="settings"><span class="nav-icon">⚙</span>Settings</button>
   </nav>
-
-  <div class="sidebar-bottom">
-    <small>RIJAL AL-FAJR<br>Fajr Consistency Initiative<br>Dakshina Kannada</small>
-  </div>
+  <div class="sidebar-bottom"><small>RIJAL AL-FAJR<br>Fajr Consistency Initiative<br>Dakshina Kannada</small></div>
 </aside>
 
 <main class="main">
-  <header class="topbar">
-    <div style="display:flex;align-items:center;gap:12px">
-      <button class="mobile-menu" id="mobileMenu">☰</button>
-      <div>
-        <h2 id="topTitle">Founder Overview</h2>
-        <p>RIJAL AL-FAJR Management Platform</p>
-      </div>
-    </div>
-    <div class="top-actions">
-      <span class="live-pill">FOUNDER ACCESS</span>
-      <div class="avatar" id="founderAvatar">F</div>
-      <button class="logout-btn" id="logoutButton">Sign out</button>
-    </div>
-  </header>
-
-  <div class="content">
-
-  <!-- OVERVIEW -->
-  <section class="view active" id="overview">
-    <div class="page-title">
-      <div>
-        <h1>Founder Overview</h1>
-        <p>Welcome to your initiative control centre.</p>
-      </div>
-      <button class="btn" onclick="showView('mosques')">Review Masjid Applications</button>
-    </div>
-
-    <div class="notice">
-      The Masjid Management module is connected to Supabase. Other modules are currently design previews and are not yet connected to live records. Do not treat their sample figures as actual initiative totals.
-    </div>
-
-    <div class="stats">
-      <div class="stat">
-        <div class="stat-top"><span class="stat-label">Masjid Applications</span><span class="stat-icon">⌂</span></div>
-        <div class="stat-number" id="overviewMasjidTotal">—</div>
-        <div class="stat-foot">Live database count</div>
-      </div>
-      <div class="stat">
-        <div class="stat-top"><span class="stat-label">Pending Review</span><span class="stat-icon">◷</span></div>
-        <div class="stat-number" id="overviewMasjidPending">—</div>
-        <div class="stat-foot">Awaiting founder decision</div>
-      </div>
-      <div class="stat">
-        <div class="stat-top"><span class="stat-label">Approved Masjids</span><span class="stat-icon">✓</span></div>
-        <div class="stat-number" id="overviewMasjidApproved">—</div>
-        <div class="stat-foot">Live database count</div>
-      </div>
-      <div class="stat">
-        <div class="stat-top"><span class="stat-label">Rejected Applications</span><span class="stat-icon">×</span></div>
-        <div class="stat-number" id="overviewMasjidRejected">—</div>
-        <div class="stat-foot">Live database count</div>
-      </div>
-    </div>
-
-    <div class="grid-two">
-      <div class="panel">
-        <div class="panel-head">
-          <h3>Recent Masjid Applications</h3>
-          <button class="btn btn-outline" onclick="showView('mosques')">View all</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Masjid</th><th>Taluk</th><th>Status</th></tr></thead>
-            <tbody id="overviewMasjidRows">
-              <tr><td colspan="3" class="empty">Loading live records...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head"><h3>Quick Actions</h3><span>Shortcuts</span></div>
-        <div class="quick-grid">
-          <button class="quick" onclick="showView('mosques')">⌂<strong>Manage Masjids</strong><small>Applications and decisions</small></button>
-          <button class="quick" onclick="showView('members')">♙<strong>Memberships</strong><small>Module preview</small></button>
-          <button class="quick" onclick="showView('cards')">▣<strong>NFC Cards</strong><small>Module preview</small></button>
-          <button class="quick" onclick="showView('sponsors')">♡<strong>Sponsors</strong><small>Module preview</small></button>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-head"><h3>Initiative Coverage</h3><span>Platform configuration</span></div>
-      <p class="section-note">RIJAL AL-FAJR is planned for participating masjids across Dakshina Kannada. Coverage statistics will appear here after the relevant modules are connected.</p>
-      <p class="section-note">Current live integration: Masjid applications and founder review.</p>
-    </div>
-  </section>
-
-  <!-- LIVE MASJID MANAGEMENT -->
-  <section class="view" id="mosques">
-    <div class="page-title">
-      <div>
-        <h1>Masjid Management</h1>
-        <p>Review genuine registration applications across Dakshina Kannada.</p>
-      </div>
-      <button class="btn btn-outline" id="refreshMasjids">↻ Refresh Applications</button>
-    </div>
-
-    <div class="notice">
-      Only genuine records retrieved from the RIJAL AL-FAJR Supabase database are displayed here. Pending applications can be approved or rejected by the authenticated founder.
-    </div>
-
-    <div class="stats">
-      <div class="stat"><span class="stat-label">Total Applications</span><div class="stat-number" id="totalMasjids">—</div></div>
-      <div class="stat"><span class="stat-label">Pending Review</span><div class="stat-number" id="pendingMasjids">—</div></div>
-      <div class="stat"><span class="stat-label">Approved</span><div class="stat-number" id="approvedMasjids">—</div></div>
-      <div class="stat"><span class="stat-label">Rejected</span><div class="stat-number" id="rejectedMasjids">—</div></div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-head">
-        <h3>Masjid Applications</h3>
-        <input class="search" id="masjidSearch" placeholder="Search masjid...">
-      </div>
-      <div id="masjidMessage" class="live-message">Waiting for database connection...</div>
-      <div class="table-wrap">
-        <table id="mosqueTable">
-          <thead>
-            <tr>
-              <th>Masjid</th><th>District</th><th>Taluk</th><th>Locality</th>
-              <th>Contact Person</th><th>Applied</th><th>Status</th><th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="masjidRows">
-            <tr><td colspan="8" class="empty">Loading genuine applications...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- MEMBERSHIPS - PREVIEW ONLY -->
-  <section class="view" id="members">
-    <div class="page-title"><div><h1>Membership Management</h1><p>Participant registration module.</p></div></div>
-    <div class="notice">
-      This module is not connected to Supabase yet. No participant data is displayed or saved here.
-    </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Membership Requirements</h3><span>Planned module</span></div>
-      <p class="section-note">Campaign eligibility: participants aged 8–15 inclusive. An original participant photograph, guardian details and guardian consent are required. Personal information and photographs must remain private.</p>
-      <p class="section-note">The registration workflow, photo storage and approval process will be connected after the Masjid Management module is tested.</p>
-    </div>
-  </section>
-
-  <!-- NFC CARDS - PREVIEW ONLY -->
-  <section class="view" id="cards">
-    <div class="page-title"><div><h1>NFC Card Management</h1><p>Manage card stock and membership assignments.</p></div></div>
-    <div class="notice">This module is not connected to live inventory yet. No sample card quantities are shown as real stock.</div>
-    <div class="panel">
-      <div class="panel-head"><h3>NFC Membership Card Workflow</h3><span>Planned module</span></div>
-      <p class="section-note">Cards will be assigned only to approved memberships. Each physical card UID must be unique. Tapping a card identifies the participant but does not itself count as verified attendance.</p>
-    </div>
-  </section>
-
-  <!-- ATTENDANCE - PREVIEW ONLY -->
-  <section class="view" id="attendance">
-    <div class="page-title"><div><h1>Fajr Attendance</h1><p>Monitor verified attendance from participating masjids.</p></div></div>
-    <div class="notice"><strong>Attendance window:</strong> 04:00 AM to 06:00 AM IST. Authorised masjid staff must verify physical presence. This module is not connected to live attendance records yet.</div>
-    <div class="panel">
-      <div class="panel-head"><h3>Attendance Workflow</h3><span>Planned module</span></div>
-      <p class="section-note">NFC tap → participant profile → authorised staff verifies physical presence → verified attendance is recorded.</p>
-    </div>
-  </section>
-
-  <!-- CHALLENGES - PREVIEW ONLY -->
-  <section class="view" id="challenges">
-    <div class="page-title"><div><h1>Challenge Progress</h1><p>Monitor consecutive Fajr attendance milestones.</p></div></div>
-    <div class="notice">Challenge data is not connected to live records yet.</div>
-    <div class="panel">
-      <div class="panel-head"><h3>40 Consecutive Days</h3><span>Planned module</span></div>
-      <p class="section-note">Forty consecutive verified Fajr attendance days complete the challenge. A missed day resets the current streak to zero; lifetime membership remains active.</p>
-    </div>
-  </section>
-
-  <!-- ANNOUNCEMENTS -->
-  <section class="view" id="announcements">
-    <div class="page-title"><div><h1>Announcements & Prizes</h1><p>Manage masjid announcements and reward information.</p></div></div>
-    <div class="notice">This module is not connected to live announcements or prize records yet.</div>
-    <div class="panel">
-      <div class="panel-head"><h3>Announcement Management</h3><span>Planned module</span></div>
-      <p class="section-note">Announcements and prize posters will be managed here. Masjid-specific announcements will be visible only to the relevant masjid's registered members unless marked global.</p>
-    </div>
-  </section>
-
-  <!-- SPONSORS -->
-  <section class="view" id="sponsors">
-    <div class="page-title"><div><h1>Sponsorship Management</h1><p>Record support received for the free initiative.</p></div></div>
-    <div class="notice">This module is not connected to live sponsorship records yet.</div>
-    <div class="panel">
-      <div class="panel-head"><h3>Sponsorship Records</h3><span>Planned module</span></div>
-      <p class="section-note">Future records will include sponsor contributions, donated card quantities, receipts and contribution history. Sponsor details will not be made public without consent.</p>
-    </div>
-  </section>
-
-  <!-- EXPENSES -->
-  <section class="view" id="expenses">
-    <div class="page-title"><div><h1>Expenses</h1><p>Maintain transparent programme expenditure records.</p></div></div>
-    <div class="notice">This module is not connected to live expense records yet.</div>
-    <div class="panel">
-      <div class="panel-head"><h3>Expense Management</h3><span>Planned module</span></div>
-      <p class="section-note">Expenses, categories, dates, receipts and descriptions will be managed here after secure database integration.</p>
-    </div>
-  </section>
-
-  <!-- STAFF -->
-  <section class="view" id="staff">
-    <div class="page-title"><div><h1>Staff Management</h1><p>Control authorised masjid staff access.</p></div></div>
-    <div class="notice">Staff management is not connected to live user records yet.</div>
-    <div class="panel">
-      <div class="panel-head"><h3>Staff Roles</h3></div>
-      <table>
-        <thead><tr><th>Role</th><th>Access</th><th>Permission</th></tr></thead>
-        <tbody>
-          <tr><td>Founder</td><td>Platform-wide</td><td>Founder administration</td></tr>
-          <tr><td>Masjid President</td><td>Assigned masjid</td><td>Masjid management</td></tr>
-          <tr><td>Imam / Ustad</td><td>Assigned masjid</td><td>Attendance verification</td></tr>
-          <tr><td>Authorised Volunteer</td><td>Assigned masjid</td><td>Limited assigned tasks</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- REPORTS -->
-  <section class="view" id="reports">
-    <div class="page-title"><div><h1>Reports</h1><p>Review regional and masjid-wise activity.</p></div></div>
-    <div class="notice">Reports will show verified database figures after the relevant modules are connected.</div>
-    <div class="panel">
-      <div class="panel-head"><h3>Reporting Centre</h3><span>Planned module</span></div>
-      <p class="section-note">Regional reports, masjid-wise reports, attendance summaries, card distribution and sponsorship transparency reports will be available here.</p>
-    </div>
-  </section>
-
-  <!-- SETTINGS -->
-  <section class="view" id="settings">
-    <div class="page-title"><div><h1>Platform Settings</h1><p>Initiative configuration.</p></div></div>
-    <div class="panel">
-      <div class="panel-head"><h3>RIJAL AL-FAJR Configuration</h3></div>
-      <div class="form-grid">
-        <div class="field"><label>Initiative name</label><input value="RIJAL AL-FAJR" readonly></div>
-        <div class="field"><label>Region</label><input value="Dakshina Kannada" readonly></div>
-        <div class="field"><label>Minimum eligible age</label><input value="8 years" readonly></div>
-        <div class="field"><label>Maximum eligible age</label><input value="15 years" readonly></div>
-        <div class="field"><label>Attendance opens</label><input value="04:00 AM IST" readonly></div>
-        <div class="field"><label>Attendance closes</label><input value="06:00 AM IST" readonly></div>
-        <div class="field"><label>Contact email</label><input value="rijalalfajrdk@gmail.com" readonly></div>
-        <div class="field"><label>Database connection</label><input value="Supabase" readonly></div>
-      </div>
-    </div>
-  </section>
-
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="mobile-menu" id="mobileMenu">☰</button>
+    <div><h2 id="topTitle">Founder Overview</h2><p>RIJAL AL-FAJR Management Platform</p></div>
   </div>
+  <div class="top-actions"><span class="live-pill">FOUNDER ACCESS</span><div class="avatar" id="founderAvatar">F</div><button class="logout-btn" id="logoutButton">Sign out</button></div>
+</header>
+
+<div class="content">
+
+<section class="view active" id="overview">
+  <div class="page-title">
+    <div><h1>Founder Overview</h1><p>Welcome to your initiative control centre.</p></div>
+    <button class="btn" onclick="showView('mosques')">Review Masjid Applications</button>
+  </div>
+  <div class="notice">Live integrations in this version: founder authentication, masjid applications and membership registration/approval. Other sections are included as operational workspaces but are not yet connected to database actions.</div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Masjid Applications</span><div class="stat-number" id="overviewMasjidTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Pending Review</span><div class="stat-number" id="overviewMasjidPending">—</div></div>
+    <div class="stat"><span class="stat-label">Approved Masjids</span><div class="stat-number" id="overviewMasjidApproved">—</div></div>
+    <div class="stat"><span class="stat-label">Registered Memberships</span><div class="stat-number" id="overviewMemberTotal">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Recent Masjid Applications</h3><button class="btn btn-outline" onclick="showView('mosques')">View all</button></div>
+    <div class="table-wrap"><table><thead><tr><th>Masjid</th><th>Taluk</th><th>Status</th></tr></thead><tbody id="overviewMasjidRows"><tr><td colspan="3" class="empty">Loading...</td></tr></tbody></table></div>
+  </div>
+</section>
+
+<section class="view" id="mosques">
+  <div class="page-title"><div><h1>Masjid Management</h1><p>Review registration applications across Dakshina Kannada.</p></div><button class="btn btn-outline" id="refreshMasjids">↻ Refresh Applications</button></div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Total Applications</span><div class="stat-number" id="totalMasjids">—</div></div>
+    <div class="stat"><span class="stat-label">Pending Review</span><div class="stat-number" id="pendingMasjids">—</div></div>
+    <div class="stat"><span class="stat-label">Approved</span><div class="stat-number" id="approvedMasjids">—</div></div>
+    <div class="stat"><span class="stat-label">Rejected</span><div class="stat-number" id="rejectedMasjids">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Masjid Applications</h3><input class="search" id="masjidSearch" placeholder="Search masjid..."></div>
+    <div id="masjidMessage" class="section-note">Connecting...</div>
+    <div class="table-wrap"><table><thead><tr><th>Masjid</th><th>District</th><th>Taluk</th><th>Locality</th><th>Contact Person</th><th>Applied</th><th>Status</th><th>Action</th></tr></thead><tbody id="masjidRows"><tr><td colspan="8" class="empty">Loading...</td></tr></tbody></table></div>
+  </div>
+</section>
+
+<section class="view" id="members">
+  <div class="page-title"><div><h1>Membership Management</h1><p>Register participants and issue membership records.</p></div><button class="btn btn-outline" id="refreshMembers">↻ Refresh</button></div>
+  <div class="notice">Eligibility: 8–15 years inclusive. Participant photo, guardian details and guardian consent are required. Photos are uploaded to a private storage bucket. A membership remains pending until founder approval.</div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Total Memberships</span><div class="stat-number" id="memberTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Pending</span><div class="stat-number" id="memberPending">—</div></div>
+    <div class="stat"><span class="stat-label">Approved</span><div class="stat-number" id="memberApproved">—</div></div>
+    <div class="stat"><span class="stat-label">Other Status</span><div class="stat-number" id="memberOther">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Register Participant</h3><span>Founder entry</span></div>
+    <form id="memberRegistrationForm">
+      <div class="form-grid">
+        <div class="field"><label>Participant full name *</label><input id="memberName" required maxlength="120"></div>
+        <div class="field"><label>Date of birth *</label><input id="memberDob" type="date" required></div>
+        <div class="field"><label>Approved Masjid *</label><select id="memberMasjid" required><option value="">Loading approved masjids...</option></select></div>
+        <div class="field"><label>District *</label><input id="memberDistrict" value="Dakshina Kannada" required></div>
+        <div class="field"><label>Taluk *</label><input id="memberTaluk" required></div>
+        <div class="field"><label>Guardian full name *</label><input id="guardianName" required maxlength="120"></div>
+        <div class="field"><label>Guardian phone *</label><input id="guardianPhone" type="tel" required maxlength="20"></div>
+        <div class="field"><label>Guardian email</label><input id="guardianEmail" type="email"></div>
+        <div class="field"><label>Relationship to participant *</label>
+          <select id="guardianRelationship" required>
+            <option value="">Select relationship</option><option>Father</option><option>Mother</option><option>Guardian</option><option>Other</option>
+          </select>
+        </div>
+        <div class="field"><label>Consent recording method *</label>
+          <select id="guardianConsentMethod" required>
+            <option value="">Select method</option><option value="in_person">In person</option><option value="signed_form">Signed form</option><option value="recorded_written">Written consent</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Participant photograph *</label>
+          <div class="photo-area">
+            <div class="photo-preview" id="memberPhotoPreview">Photo preview</div>
+            <div style="flex:1"><input id="memberPhoto" type="file" accept="image/jpeg,image/png,image/webp" required><p class="help">JPEG, PNG or WebP. Maximum 5 MB. Store only an appropriate original participant photo with guardian permission.</p></div>
+          </div>
+        </div>
+        <div class="field full">
+          <label><input id="guardianConsent" type="checkbox" required style="width:auto"> I confirm that the guardian has given permission for registration and secure storage of the participant's information and photograph.</label>
+        </div>
+      </div>
+      <button class="btn btn-gold" id="registerMemberButton" type="submit">Register Participant</button>
+      <div class="message" id="memberFormMessage"></div>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Membership Records</h3><input class="search" id="memberSearch" placeholder="Search name or membership code..."></div>
+    <div id="memberMessage" class="section-note">Membership records will appear here.</div>
+    <div class="table-wrap"><table><thead><tr><th>Membership Code</th><th>Participant</th><th>Masjid</th><th>Guardian</th><th>Age</th><th>Status</th><th>Registered</th><th>Action</th></tr></thead><tbody id="memberRows"><tr><td colspan="8" class="empty">Loading...</td></tr></tbody></table></div>
+  </div>
+</section>
+
+<section class="view" id="cards">
+  <div class="page-title"><div><h1>NFC Card Management</h1><p>Manage NFC stock and membership assignments.</p></div></div>
+  <div class="notice">NFC card assignment interface is reserved for the next integration stage. A card tap identifies a participant; it is not by itself proof of physical attendance.</div>
+  <div class="panel"><h3>NFC Card Workflow</h3><p class="section-note">Register unique card UID → assign to approved membership → scan card → authorised masjid staff verifies physical presence.</p></div>
+</section>
+
+<section class="view" id="attendance">
+  <div class="page-title"><div><h1>Fajr Attendance</h1><p>Verified attendance monitoring.</p></div></div>
+  <div class="notice"><strong>Attendance window:</strong> 04:00 AM to 06:00 AM IST. Attendance must be confirmed by authorised masjid staff. NFC tap alone must never automatically count as attendance.</div>
+  <div class="panel"><h3>Attendance Workflow</h3><p class="section-note">NFC tap → identify participant → staff checks physical presence → verified attendance is recorded.</p></div>
+</section>
+
+<section class="view" id="challenges">
+  <div class="page-title"><div><h1>Challenge Progress</h1><p>Forty consecutive verified Fajr days.</p></div></div>
+  <div class="notice">A missed day resets the current streak to zero. Lifetime membership remains active.</div>
+  <div class="panel"><h3>40-Day Challenge</h3><p class="section-note">Challenge tracking will be activated with the attendance verification workflow.</p></div>
+</section>
+
+<section class="view" id="announcements">
+  <div class="page-title"><div><h1>Announcements & Prizes</h1><p>Manage initiative communications.</p></div></div>
+  <div class="notice">Database actions are not enabled in this version.</div>
+  <div class="panel"><h3>Announcement Management</h3><p class="section-note">Masjid-specific and global announcements, posters, prizes and award history.</p></div>
+</section>
+
+<section class="view" id="sponsors">
+  <div class="page-title"><div><h1>Sponsorship Management</h1><p>Record support for the free initiative.</p></div></div>
+  <div class="notice">Database actions are not enabled in this version.</div>
+  <div class="panel"><h3>Sponsor Contributions</h3><p class="section-note">Sponsor details, cash contributions, donated NFC cards, receipts and contribution history. Public recognition only with consent.</p></div>
+</section>
+
+<section class="view" id="expenses">
+  <div class="page-title"><div><h1>Expenses</h1><p>Transparent programme expenditure.</p></div></div>
+  <div class="notice">Database actions are not enabled in this version.</div>
+  <div class="panel"><h3>Expense Management</h3><p class="section-note">Expense category, description, amount, date, receipt and review status.</p></div>
+</section>
+
+<section class="view" id="staff">
+  <div class="page-title"><div><h1>Staff Management</h1><p>Manage authorised masjid staff.</p></div></div>
+  <div class="panel"><h3>Staff Roles</h3><table><thead><tr><th>Role</th><th>Access</th><th>Permission</th></tr></thead><tbody><tr><td>Founder</td><td>Platform-wide</td><td>Founder administration</td></tr><tr><td>Masjid President</td><td>Assigned masjid</td><td>Masjid management</td></tr><tr><td>Imam</td><td>Assigned masjid</td><td>Attendance verification</td></tr><tr><td>Volunteer</td><td>Assigned masjid</td><td>Limited assigned tasks</td></tr></tbody></table></div>
+</section>
+
+<section class="view" id="reports">
+  <div class="page-title"><div><h1>Reports</h1><p>Regional and masjid-wise activity.</p></div></div>
+  <div class="notice">Live reports will be activated as the remaining operational modules are connected.</div>
+  <div class="panel"><h3>Reporting Centre</h3><p class="section-note">Masjid coverage, participant registrations, attendance, challenge completion, card distribution, sponsorship and expense reports.</p></div>
+</section>
+
+<section class="view" id="settings">
+  <div class="page-title"><div><h1>Platform Settings</h1><p>Initiative configuration.</p></div></div>
+  <div class="panel"><h3>RIJAL AL-FAJR Configuration</h3><div class="form-grid">
+    <div class="field"><label>Initiative</label><input value="RIJAL AL-FAJR" readonly></div>
+    <div class="field"><label>Region</label><input value="Dakshina Kannada" readonly></div>
+    <div class="field"><label>Minimum age</label><input value="8 years" readonly></div>
+    <div class="field"><label>Maximum age</label><input value="15 years" readonly></div>
+    <div class="field"><label>Attendance opens</label><input value="04:00 AM IST" readonly></div>
+    <div class="field"><label>Attendance closes</label><input value="06:00 AM IST" readonly></div>
+    <div class="field"><label>Contact email</label><input value="rijalalfajrdk@gmail.com" readonly></div>
+    <div class="field"><label>Backend</label><input value="Supabase" readonly></div>
+  </div></div>
+</section>
+
+</div>
 </main>
 </div>
 
 <script>
-/* ==========================================
-   RIJAL AL-FAJR FOUNDER DASHBOARD
-   Live integration: Authentication + Masjids
-   ========================================== */
+/* RIJAL AL-FAJR FOUNDER CONTROL CENTRE */
+const SUPABASE_URL="https://ntfuwhobzjwkruqwnhnv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_ZJdGVRHdyFGljUN-UkTMvQ_c8jNu5h6";
+const PHOTO_BUCKET="participant-photos";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 
-const SUPABASE_URL = "https://ntfuwhobzjwkruqwnhnv.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZJdGVRHdyFGljUN-UkTMvQ_c8jNu5h6";
+let founderUser=null,founderProfile=null,masjidRecords=[],memberRecords=[];
+let isLoadingMasjids=false,isLoadingMembers=false;
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
-
-let founderUser = null;
-let founderProfile = null;
-let masjidRecords = [];
-let isLoadingMasjids = false;
-
-const titles = {
-  overview:"Founder Overview",
-  mosques:"Masjid Management",
-  members:"Membership Management",
-  cards:"NFC Card Management",
-  attendance:"Fajr Attendance",
-  challenges:"Challenge Progress",
-  announcements:"Announcements & Prizes",
-  sponsors:"Sponsorship Management",
-  expenses:"Expenses",
-  staff:"Staff Management",
-  reports:"Reports",
-  settings:"Platform Settings"
+const titles={
+overview:"Founder Overview",mosques:"Masjid Management",members:"Membership Management",
+cards:"NFC Card Management",attendance:"Fajr Attendance",challenges:"Challenge Progress",
+announcements:"Announcements & Prizes",sponsors:"Sponsorship Management",
+expenses:"Expenses",staff:"Staff Management",reports:"Reports",settings:"Platform Settings"
 };
 
+function $(id){return document.getElementById(id)}
+function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function formatDate(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}
+function statusBadge(s){
+ const cls={approved:"green",pending:"gold",rejected:"red",suspended:"grey"};
+ return `<span class="status ${cls[s]||"grey"}">${escapeHTML(s||"unknown")}</span>`;
+}
+function showMessage(id,msg,type="success"){
+ const el=$(id);el.textContent=msg;el.className="message "+type;el.style.display="block";
+}
+function clearMessage(id){const el=$(id);el.textContent="";el.className="message";el.style.display="none"}
+
 function showView(id){
-  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
-
-  const view = document.getElementById(id);
-  if(view) view.classList.add("active");
-
-  const button = document.querySelector('.nav button[data-view="' + id + '"]');
-  if(button) button.classList.add("active");
-
-  document.getElementById("topTitle").textContent =
-    titles[id] || "Founder Dashboard";
-
-  document.getElementById("sidebar").classList.remove("open");
-  window.scrollTo({top:0,behavior:"smooth"});
-
-  if(id === "mosques") loadMasjids();
+ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ const view=$(id);if(view)view.classList.add("active");
+ const nav=document.querySelector(`.nav button[data-view="${id}"]`);
+ if(nav)nav.classList.add("active");
+ $("topTitle").textContent=titles[id]||"Founder Dashboard";
+ $("sidebar").classList.remove("open");
+ window.scrollTo({top:0,behavior:"smooth"});
+ if(id==="mosques")loadMasjids();
+ if(id==="members"){loadApprovedMasjids();loadMembers();}
 }
-
-window.showView = showView;
-
-document.querySelectorAll(".nav button").forEach(button => {
-  button.addEventListener("click",() => showView(button.dataset.view));
-});
-
-document.getElementById("mobileMenu").addEventListener("click",() => {
-  document.getElementById("sidebar").classList.toggle("open");
-});
-
-/* ---------- SAFE DISPLAY HELPERS ---------- */
-
-function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g,char => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[char]);
-}
-
-function formatDate(value){
-  if(!value) return "—";
-  const date = new Date(value);
-  if(Number.isNaN(date.getTime())) return "—";
-
-  return date.toLocaleDateString("en-IN",{
-    day:"2-digit",
-    month:"short",
-    year:"numeric"
-  });
-}
-
-function statusBadge(status){
-  const classes = {
-    approved:"green",
-    pending:"gold",
-    rejected:"red",
-    suspended:"grey"
-  };
-
-  const css = classes[status] || "grey";
-
-  return `<span class="status ${css}">${escapeHTML(status || "unknown")}</span>`;
-}
-
-function showMasjidMessage(message,isError=false){
-  const element = document.getElementById("masjidMessage");
-  element.textContent = message;
-  element.style.color = isError ? "#a43f3f" : "";
-}
-
-/* ---------- FOUNDER AUTHENTICATION ---------- */
+window.showView=showView;
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+$("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 
 function showLoginScreen(message=""){
-  founderUser = null;
-  founderProfile = null;
-
-  document.getElementById("appShell").style.display = "none";
-  document.getElementById("loginScreen").style.display = "flex";
-
-  const errorBox = document.getElementById("loginError");
-  errorBox.textContent = message;
-  errorBox.style.display = message ? "block" : "none";
+ founderUser=null;founderProfile=null;
+ $("appShell").style.display="none";$("loginScreen").style.display="flex";
+ $("loginError").textContent=message;$("loginError").style.display=message?"block":"none";
 }
 
 async function verifyFounder(session){
-  if(!session || !session.user){
-    showLoginScreen();
-    return false;
-  }
-
-  const user = session.user;
-
-  const {data:profile,error} = await db
-    .from("profiles")
-    .select("user_id,full_name,role,is_active")
-    .eq("user_id",user.id)
-    .maybeSingle();
-
-  if(error){
-    console.error("Founder profile verification error:",error);
-    await db.auth.signOut();
-    showLoginScreen("Unable to verify founder access. Please try again.");
-    return false;
-  }
-
-  if(
-    !profile ||
-    profile.role !== "founder" ||
-    profile.is_active !== true
-  ){
-    await db.auth.signOut();
-    showLoginScreen("Access denied. An active founder account is required.");
-    return false;
-  }
-
-  founderUser = user;
-  founderProfile = profile;
-
-  const name = (profile.full_name || "Founder").trim();
-
-  document.getElementById("founderAvatar").textContent =
-    name.charAt(0).toUpperCase();
-
-  document.getElementById("loginScreen").style.display = "none";
-  document.getElementById("appShell").style.display = "grid";
-
-  await loadMasjids();
-
-  return true;
+ if(!session?.user){showLoginScreen();return false}
+ const user=session.user;
+ const {data:profile,error}=await db.from("profiles")
+  .select("user_id,full_name,role,is_active").eq("user_id",user.id).maybeSingle();
+ if(error){console.error(error);await db.auth.signOut();showLoginScreen("Unable to verify founder access.");return false}
+ if(!profile||profile.role!=="founder"||profile.is_active!==true){
+  await db.auth.signOut();showLoginScreen("Access denied. Active founder account required.");return false;
+ }
+ founderUser=user;founderProfile=profile;
+ $("founderAvatar").textContent=(profile.full_name||"F").trim().charAt(0).toUpperCase();
+ $("loginScreen").style.display="none";$("appShell").style.display="grid";
+ await loadMasjids();
+ return true;
 }
 
-document.getElementById("loginForm").addEventListener("submit",async event => {
-  event.preventDefault();
-
-  const button = document.getElementById("loginButton");
-  const errorBox = document.getElementById("loginError");
-
-  errorBox.style.display = "none";
-  button.disabled = true;
-  button.textContent = "Verifying...";
-
-  const email = document.getElementById("loginEmail").value.trim();
-  const password = document.getElementById("loginPassword").value;
-
-  try{
-    const {data,error} = await db.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if(error) throw error;
-
-    const verified = await verifyFounder(data.session);
-
-    if(!verified){
-      throw new Error("Founder verification failed.");
-    }
-  }catch(error){
-    console.error("Login error:",error);
-
-    if(error.message !== "Founder verification failed."){
-      showLoginScreen(error.message || "Login failed. Please try again.");
-    }
-  }finally{
-    button.disabled = false;
-    button.textContent = "Secure Founder Login";
-  }
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const b=$("loginButton");b.disabled=true;b.textContent="Verifying...";
+ $("loginError").style.display="none";
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});
+  if(error)throw error;
+  await verifyFounder(data.session);
+ }catch(err){console.error(err);showLoginScreen(err.message||"Login failed.");}
+ finally{b.disabled=false;b.textContent="Secure Founder Login";}
 });
 
-document.getElementById("logoutButton").addEventListener("click",async () => {
-  if(!confirm("Are you sure you want to sign out?")) return;
-
-  const {error} = await db.auth.signOut();
-
-  if(error){
-    alert("Sign out error: " + error.message);
-    return;
-  }
-
-  showLoginScreen();
+$("logoutButton").addEventListener("click",async()=>{
+ if(!confirm("Are you sure you want to sign out?"))return;
+ const {error}=await db.auth.signOut();if(error){alert(error.message);return}
+ showLoginScreen();
 });
 
 async function initialiseDashboard(){
-  showLoginScreen();
-
-  const {data,error} = await db.auth.getSession();
-
-  if(error){
-    console.error("Session error:",error);
-    showLoginScreen("Unable to restore your session. Please log in again.");
-    return;
-  }
-
-  if(data.session){
-    await verifyFounder(data.session);
-  }
+ showLoginScreen();
+ const {data,error}=await db.auth.getSession();
+ if(error){showLoginScreen("Unable to restore session. Please log in again.");return}
+ if(data.session)await verifyFounder(data.session);
 }
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){showLoginScreen();}
+});
 
-/* ---------- MASJID APPLICATIONS ---------- */
-
-function updateMasjidStats(records){
-  const total = records.length;
-  const pending = records.filter(x => x.application_status === "pending").length;
-  const approved = records.filter(x => x.application_status === "approved").length;
-  const rejected = records.filter(x => x.application_status === "rejected").length;
-
-  document.getElementById("totalMasjids").textContent = total;
-  document.getElementById("pendingMasjids").textContent = pending;
-  document.getElementById("approvedMasjids").textContent = approved;
-  document.getElementById("rejectedMasjids").textContent = rejected;
-
-  document.getElementById("overviewMasjidTotal").textContent = total;
-  document.getElementById("overviewMasjidPending").textContent = pending;
-  document.getElementById("overviewMasjidApproved").textContent = approved;
-  document.getElementById("overviewMasjidRejected").textContent = rejected;
+function updateMasjidStats(rows){
+ const total=rows.length,pending=rows.filter(x=>x.application_status==="pending").length;
+ const approved=rows.filter(x=>x.application_status==="approved").length;
+ const rejected=rows.filter(x=>x.application_status==="rejected").length;
+ $("totalMasjids").textContent=total;$("pendingMasjids").textContent=pending;
+ $("approvedMasjids").textContent=approved;$("rejectedMasjids").textContent=rejected;
+ $("overviewMasjidTotal").textContent=total;$("overviewMasjidPending").textContent=pending;
+ $("overviewMasjidApproved").textContent=approved;
 }
 
 function renderMasjids(){
-  const body = document.getElementById("masjidRows");
-  const query = document.getElementById("masjidSearch").value.trim().toLowerCase();
-
-  const filtered = masjidRecords.filter(m => {
-    const searchable = [
-      m.masjid_name,
-      m.district,
-      m.taluk,
-      m.locality,
-      m.contact_person,
-      m.application_status
-    ].join(" ").toLowerCase();
-
-    return searchable.includes(query);
-  });
-
-  if(!filtered.length){
-    body.innerHTML = `
-      <tr><td colspan="8" class="empty">
-        ${masjidRecords.length
-          ? "No matching masjid applications found."
-          : "No masjid applications are currently recorded in the database."}
-      </td></tr>
-    `;
-    return;
-  }
-
-  body.innerHTML = filtered.map(m => {
-    let actionHTML = "";
-
-    if(m.application_status === "pending"){
-      actionHTML = `
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn" data-action="approve" data-id="${escapeHTML(m.id)}">Approve</button>
-          <button class="btn btn-red" data-action="reject" data-id="${escapeHTML(m.id)}">Reject</button>
-        </div>
-      `;
-    }else{
-      actionHTML = `<span class="section-note">Reviewed</span>`;
-    }
-
-    const rejection = m.application_status === "rejected" && m.rejection_reason
-      ? `<p class="help" style="margin-top:7px">Reason: ${escapeHTML(m.rejection_reason)}</p>`
-      : "";
-
-    return `
-      <tr>
-        <td><strong>${escapeHTML(m.masjid_name)}</strong></td>
-        <td>${escapeHTML(m.district)}</td>
-        <td>${escapeHTML(m.taluk)}</td>
-        <td>${escapeHTML(m.locality || "—")}</td>
-        <td>${escapeHTML(m.contact_person || "—")}</td>
-        <td>${formatDate(m.created_at)}</td>
-        <td>${statusBadge(m.application_status)}</td>
-        <td>${actionHTML}${rejection}</td>
-      </tr>
-    `;
-  }).join("");
+ const q=$("masjidSearch").value.trim().toLowerCase();
+ const rows=masjidRecords.filter(m=>[m.masjid_name,m.district,m.taluk,m.locality,m.contact_person,m.application_status].join(" ").toLowerCase().includes(q));
+ if(!rows.length){$("masjidRows").innerHTML=`<tr><td colspan="8" class="empty">${masjidRecords.length?"No matching applications.":"No applications recorded."}</td></tr>`;return}
+ $("masjidRows").innerHTML=rows.map(m=>{
+  const action=m.application_status==="pending"?`<button class="btn" data-action="approve" data-id="${escapeHTML(m.id)}">Approve</button> <button class="btn btn-red" data-action="reject" data-id="${escapeHTML(m.id)}">Reject</button>`:"Reviewed";
+  const reason=m.application_status==="rejected"&&m.rejection_reason?`<p class="help">Reason: ${escapeHTML(m.rejection_reason)}</p>`:"";
+  return `<tr><td><strong>${escapeHTML(m.masjid_name)}</strong></td><td>${escapeHTML(m.district)}</td><td>${escapeHTML(m.taluk)}</td><td>${escapeHTML(m.locality||"—")}</td><td>${escapeHTML(m.contact_person||"—")}</td><td>${formatDate(m.created_at)}</td><td>${statusBadge(m.application_status)}</td><td>${action}${reason}</td></tr>`;
+ }).join("");
 }
-
 function renderRecentMasjids(){
-  const body = document.getElementById("overviewMasjidRows");
-
-  const recent = masjidRecords.slice(0,5);
-
-  if(!recent.length){
-    body.innerHTML = `
-      <tr><td colspan="3" class="empty">No masjid applications found.</td></tr>
-    `;
-    return;
-  }
-
-  body.innerHTML = recent.map(m => `
-    <tr>
-      <td>${escapeHTML(m.masjid_name)}</td>
-      <td>${escapeHTML(m.taluk)}</td>
-      <td>${statusBadge(m.application_status)}</td>
-    </tr>
-  `).join("");
+ const rows=masjidRecords.slice(0,5);
+ $("overviewMasjidRows").innerHTML=rows.length?rows.map(m=>`<tr><td>${escapeHTML(m.masjid_name)}</td><td>${escapeHTML(m.taluk)}</td><td>${statusBadge(m.application_status)}</td></tr>`).join(""):`<tr><td colspan="3" class="empty">No applications found.</td></tr>`;
 }
-
 async function loadMasjids(){
-  if(!founderUser || isLoadingMasjids) return;
-
-  isLoadingMasjids = true;
-
-  const body = document.getElementById("masjidRows");
-  body.innerHTML = `
-    <tr><td colspan="8" class="empty">Loading genuine applications...</td></tr>
-  `;
-
-  showMasjidMessage("Connecting to the Supabase database...");
-
-  try{
-    const {data,error} = await db
-      .from("masjids")
-      .select(`
-        id,
-        masjid_name,
-        district,
-        taluk,
-        locality,
-        contact_person,
-        application_status,
-        created_at,
-        rejection_reason
-      `)
-      .order("created_at",{ascending:false});
-
-    if(error) throw error;
-
-    masjidRecords = data || [];
-
-    updateMasjidStats(masjidRecords);
-    renderMasjids();
-    renderRecentMasjids();
-
-    showMasjidMessage(
-      masjidRecords.length +
-      " genuine masjid application record(s) loaded from Supabase."
-    );
-  }catch(error){
-    console.error("Masjid loading error:",error);
-
-    body.innerHTML = `
-      <tr><td colspan="8" class="empty">
-        Unable to load masjid applications. Please check database permissions and RLS policies.
-      </td></tr>
-    `;
-
-    showMasjidMessage(error.message || "Database loading failed.",true);
-  }finally{
-    isLoadingMasjids = false;
-  }
+ if(!founderUser||isLoadingMasjids)return;
+ isLoadingMasjids=true;$("masjidMessage").textContent="Loading Supabase records...";
+ try{
+  const {data,error}=await db.from("masjids").select("id,masjid_name,district,taluk,locality,contact_person,application_status,created_at,rejection_reason").order("created_at",{ascending:false});
+  if(error)throw error;
+  masjidRecords=data||[];updateMasjidStats(masjidRecords);renderMasjids();renderRecentMasjids();
+  $("masjidMessage").textContent=masjidRecords.length+" application(s) loaded.";
+ }catch(err){console.error(err);$("masjidMessage").textContent="Could not load applications: "+err.message}
+ finally{isLoadingMasjids=false}
 }
-
-/* ---------- APPROVE / REJECT ---------- */
+$("refreshMasjids").addEventListener("click",loadMasjids);
+$("masjidSearch").addEventListener("input",renderMasjids);
 
 async function reviewMasjid(id,action){
-  if(!founderUser || !founderProfile || founderProfile.role !== "founder"){
-    alert("Founder verification is required.");
-    showLoginScreen("Please log in with your founder account.");
-    return;
-  }
+ if(!founderUser||founderProfile?.role!=="founder"){alert("Founder verification required.");return}
+ const m=masjidRecords.find(x=>x.id===id);if(!m||m.application_status!=="pending"){alert("Application is no longer pending. Refresh the list.");await loadMasjids();return}
+ let patch={};
+ if(action==="approve"){
+  if(!confirm("Approve "+m.masjid_name+"?"))return;
+  patch={application_status:"approved",approved_by:founderUser.id,approved_at:new Date().toISOString(),rejected_by:null,rejected_at:null,rejection_reason:null};
+ }else{
+  const reason=prompt("Enter rejection reason for "+m.masjid_name+":");
+  if(reason===null)return;if(reason.trim().length<5){alert("Enter a reason of at least 5 characters.");return}
+  patch={application_status:"rejected",rejected_by:founderUser.id,rejected_at:new Date().toISOString(),rejection_reason:reason.trim(),approved_by:null,approved_at:null};
+ }
+ try{
+  const {data,error}=await db.from("masjids").update(patch).eq("id",id).eq("application_status","pending").select("id").maybeSingle();
+  if(error)throw error;if(!data)throw new Error("No row updated. Refresh and try again.");
+  alert(action==="approve"?"Masjid approved.":"Masjid rejected.");await loadMasjids();
+ }catch(err){alert("Review failed: "+err.message);await loadMasjids()}
+}
+$("masjidRows").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-action]");if(b)reviewMasjid(b.dataset.id,b.dataset.action);
+});
 
-  const masjid = masjidRecords.find(m => m.id === id);
+function calculateAge(dob){
+ if(!dob)return null;
+ const birth=new Date(dob+"T00:00:00");
+ if(Number.isNaN(birth.getTime()))return null;
+ const today=new Date();
+ let age=today.getFullYear()-birth.getFullYear();
+ const m=today.getMonth()-birth.getMonth();
+ if(m<0||(m===0&&today.getDate()<birth.getDate()))age--;
+ return age;
+}
+$("memberDob").addEventListener("change",()=>{
+ const age=calculateAge($("memberDob").value);
+ $("memberDob").setCustomValidity(age===null||age<8||age>15?"Participant must be aged 8 to 15 inclusive.":"");
+});
+$("memberPhoto").addEventListener("change",()=>{
+ const file=$("memberPhoto").files[0];const preview=$("memberPhotoPreview");
+ preview.innerHTML="";
+ if(!file){preview.textContent="Photo preview";return}
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5242880){
+  alert("Choose a JPEG, PNG or WebP image under 5 MB.");$("memberPhoto").value="";preview.textContent="Photo preview";return;
+ }
+ const img=document.createElement("img");img.src=URL.createObjectURL(file);preview.appendChild(img);
+});
 
-  if(!masjid){
-    alert("Application not found. Refresh the list.");
-    await loadMasjids();
-    return;
-  }
-
-  if(masjid.application_status !== "pending"){
-    alert("This application is no longer pending.");
-    await loadMasjids();
-    return;
-  }
-
-  let updateData;
-
-  if(action === "approve"){
-    if(!confirm("Approve " + masjid.masjid_name + " for RIJAL AL-FAJR?")){
-      return;
-    }
-
-    updateData = {
-      application_status:"approved",
-      approved_by:founderUser.id,
-      approved_at:new Date().toISOString(),
-      rejected_by:null,
-      rejected_at:null,
-      rejection_reason:null
-    };
-
-  }else if(action === "reject"){
-    const reason = prompt(
-      "Enter the reason for rejecting " + masjid.masjid_name + ":"
-    );
-
-    if(reason === null) return;
-
-    if(reason.trim().length < 5){
-      alert("Please enter a clear rejection reason of at least 5 characters.");
-      return;
-    }
-
-    updateData = {
-      application_status:"rejected",
-      rejected_by:founderUser.id,
-      rejected_at:new Date().toISOString(),
-      rejection_reason:reason.trim(),
-      approved_by:null,
-      approved_at:null
-    };
-  }else{
-    return;
-  }
-
-  const buttons = document.querySelectorAll(
-    `button[data-id="${CSS.escape(id)}"]`
-  );
-
-  buttons.forEach(button => button.disabled = true);
-
-  try{
-    const {data,error} = await db
-      .from("masjids")
-      .update(updateData)
-      .eq("id",id)
-      .eq("application_status","pending")
-      .select("id")
-      .maybeSingle();
-
-    if(error) throw error;
-
-    if(!data){
-      alert("No application was updated. It may already have been reviewed. Refresh the list.");
-      await loadMasjids();
-      return;
-    }
-
-    alert(
-      action === "approve"
-        ? "Masjid application approved successfully."
-        : "Masjid application rejected. The reason has been saved."
-    );
-
-    await loadMasjids();
-
-  }catch(error){
-    console.error("Masjid review error:",error);
-    alert("Could not update the application: " + error.message);
-    await loadMasjids();
-  }
+async function loadApprovedMasjids(){
+ if(!founderUser)return;
+ const select=$("memberMasjid");select.innerHTML='<option value="">Loading approved masjids...</option>';
+ const {data,error}=await db.from("masjids").select("id,masjid_name").eq("application_status","approved").order("masjid_name");
+ if(error){console.error(error);select.innerHTML='<option value="">Could not load masjids</option>';return}
+ select.innerHTML='<option value="">Select approved masjid</option>';
+ (data||[]).forEach(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.masjid_name;select.appendChild(o)});
 }
 
-document.getElementById("masjidRows").addEventListener("click",event => {
-  const button = event.target.closest("button[data-action]");
-  if(!button) return;
+async function loadMembers(){
+ if(!founderUser||isLoadingMembers)return;
+ isLoadingMembers=true;$("memberMessage").textContent="Loading memberships...";
+ $("memberRows").innerHTML='<tr><td colspan="8" class="empty">Loading records...</td></tr>';
+ try{
+  const {data:members,error}=await db.from("memberships")
+   .select("id,membership_code,participant_id,masjid_id,membership_status,created_at,approved_at")
+   .order("created_at",{ascending:false});
+  if(error)throw error;
+  const ids=[...new Set((members||[]).map(x=>x.participant_id).filter(Boolean))];
+  const masjidIds=[...new Set((members||[]).map(x=>x.masjid_id).filter(Boolean))];
+  const {data:participants,error:pErr}=ids.length?await db.from("participants").select("id,full_name,date_of_birth,guardian_id,registration_status,created_at").in("id",ids):{data:[],error:null};
+  if(pErr)throw pErr;
+  const guardianIds=[...new Set((participants||[]).map(x=>x.guardian_id).filter(Boolean))];
+  const {data:guardians,error:gErr}=guardianIds.length?await db.from("guardians").select("id,full_name,phone").in("id",guardianIds):{data:[],error:null};
+  if(gErr)throw gErr;
+  const {data:masjids,error:mErr}=masjidIds.length?await db.from("masjids").select("id,masjid_name").in("id",masjidIds):{data:[],error:null};
+  if(mErr)throw mErr;
+  const pMap=Object.fromEntries((participants||[]).map(x=>[x.id,x]));
+  const gMap=Object.fromEntries((guardians||[]).map(x=>[x.id,x]));
+  const mMap=Object.fromEntries((masjids||[]).map(x=>[x.id,x]));
+  memberRecords=(members||[]).map(x=>({...x,participant:pMap[x.participant_id]||{},guardian:gMap[pMap[x.participant_id]?.guardian_id]||{},masjid:mMap[x.masjid_id]||{}}));
+  renderMembers();
+ }catch(err){console.error(err);$("memberMessage").textContent="Membership load failed: "+err.message;$("memberRows").innerHTML='<tr><td colspan="8" class="empty">Unable to load membership records.</td></tr>'}
+ finally{isLoadingMembers=false}
+}
 
-  reviewMasjid(button.dataset.id,button.dataset.action);
+function renderMembers(){
+ const total=memberRecords.length,pending=memberRecords.filter(x=>x.membership_status==="pending").length;
+ const approved=memberRecords.filter(x=>x.membership_status==="approved").length;
+ $("memberTotal").textContent=total;$("memberPending").textContent=pending;
+ $("memberApproved").textContent=approved;$("memberOther").textContent=total-pending-approved;
+ $("overviewMemberTotal").textContent=total;
+ const q=$("memberSearch").value.trim().toLowerCase();
+ const rows=memberRecords.filter(x=>[x.membership_code,x.participant.full_name,x.masjid.masjid_name,x.guardian.full_name].join(" ").toLowerCase().includes(q));
+ if(!rows.length){$("memberRows").innerHTML='<tr><td colspan="8" class="empty">No matching memberships.</td></tr>';return}
+ $("memberRows").innerHTML=rows.map(x=>{
+  const age=calculateAge(x.participant.date_of_birth);
+  const action=x.membership_status==="pending"?`<button class="btn btn-gold" data-member-approve="${escapeHTML(x.id)}">Approve</button>`:"—";
+  return `<tr><td><strong>${escapeHTML(x.membership_code)}</strong></td><td>${escapeHTML(x.participant.full_name||"—")}</td><td>${escapeHTML(x.masjid.masjid_name||"—")}</td><td>${escapeHTML(x.guardian.full_name||"—")}</td><td>${age??"—"}</td><td>${statusBadge(x.membership_status)}</td><td>${formatDate(x.created_at)}</td><td>${action}</td></tr>`;
+ }).join("");
+ $("memberMessage").textContent=total+" membership record(s) loaded.";
+}
+
+$("memberSearch").addEventListener("input",renderMembers);
+$("refreshMembers").addEventListener("click",()=>{loadApprovedMasjids();loadMembers()});
+
+$("memberRows").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-member-approve]");if(!b)return;
+ const id=b.dataset.memberApprove;
+ if(!confirm("Approve this membership?"))return;
+ b.disabled=true;
+ try{
+  const {data,error}=await db.rpc("approve_raf_membership",{p_membership_id:id});
+  if(error)throw error;
+  if(data?.success===false)throw new Error(data.message||"Approval failed.");
+  alert("Membership approved successfully.");await loadMembers();
+ }catch(err){console.error(err);alert("Membership approval failed: "+err.message);b.disabled=false}
 });
 
-document.getElementById("refreshMasjids").addEventListener("click",() => {
-  loadMasjids();
+$("memberRegistrationForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearMessage("memberFormMessage");
+ if(!founderUser||founderProfile?.role!=="founder"){showMessage("memberFormMessage","Founder login required.","error");return}
+ const age=calculateAge($("memberDob").value);
+ if(age===null||age<8||age>15){showMessage("memberFormMessage","Participant must be aged 8 to 15 inclusive.","error");return}
+ const file=$("memberPhoto").files[0];
+ if(!file){showMessage("memberFormMessage","Participant photograph is required.","error");return}
+ if(file.size>5242880||!["image/jpeg","image/png","image/webp"].includes(file.type)){
+  showMessage("memberFormMessage","Photo must be JPEG, PNG or WebP and no larger than 5 MB.","error");return;
+ }
+ if(!$("guardianConsent").checked){showMessage("memberFormMessage","Guardian consent is required.","error");return}
+ const button=$("registerMemberButton");button.disabled=true;button.textContent="Registering...";
+ let uploadedPath=null;
+ try{
+  const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+  uploadedPath=founderUser.id+"/"+crypto.randomUUID()+"."+ext;
+  const {error:uploadError}=await db.storage.from(PHOTO_BUCKET).upload(uploadedPath,file,{contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;
+
+  const args={
+   p_full_name:$("memberName").value.trim(),
+   p_date_of_birth:$("memberDob").value,
+   p_masjid_id:$("memberMasjid").value,
+   p_district:$("memberDistrict").value.trim(),
+   p_taluk:$("memberTaluk").value.trim(),
+   p_guardian_name:$("guardianName").value.trim(),
+   p_guardian_phone:$("guardianPhone").value.trim(),
+   p_guardian_email:$("guardianEmail").value.trim()||null,
+   p_guardian_relationship:$("guardianRelationship").value,
+   p_photo_path:uploadedPath,
+   p_consent_given:true,
+   p_consent_method:$("guardianConsentMethod").value,
+   p_consent_text:"Guardian confirms permission for participant registration and secure storage of participant information and photograph."
+  };
+  const {data,error}=await db.rpc("register_raf_participant",args);
+  if(error)throw error;
+  if(data?.success===false)throw new Error(data.message||"Registration failed.");
+  showMessage("memberFormMessage","Participant registered. Membership code: "+(data.membership_code||"created")+". Status: pending founder approval.","success");
+  $("memberRegistrationForm").reset();
+  $("memberDistrict").value="Dakshina Kannada";
+  $("memberPhotoPreview").textContent="Photo preview";
+  await loadMembers();
+ }catch(err){
+  console.error("Participant registration error:",err);
+  if(uploadedPath){
+   const {error:removeError}=await db.storage.from(PHOTO_BUCKET).remove([uploadedPath]);
+   if(removeError)console.warn("Uploaded photo cleanup failed:",removeError);
+  }
+  showMessage("memberFormMessage","Registration failed: "+(err.message||"Unknown error"),"error");
+ }finally{button.disabled=false;button.textContent="Register Participant"}
 });
-
-document.getElementById("masjidSearch").addEventListener("input",renderMasjids);
-
-/* ---------- START APPLICATION ---------- */
 
 initialiseDashboard();
-
 </script>
 </body>
 </html>
