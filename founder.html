@@ -1025,11 +1025,17 @@ function renderNfcCards() {
     const assignment = activeByCard[card.id];
     let actions = "—";
 
-    if (card.card_status === "assigned" && assignment) {
-      actions = `
+   
+if (card.card_status === "assigned" && assignment) {
+    actions = `
         <button class="btn btn-outline" data-nfc-unassign="${escapeHTML(assignment.id)}">Unassign</button>
-        <button class="btn btn-gold" data-nfc-replace="${escapeHTML(assignment.membership_id)}">Replace</button>`;
-    } else if (card.card_status === "available") {
+        <button class="btn btn-gold" data-nfc-replace="${escapeHTML(assignment.membership_id)}">Replace</button>
+        <button class="btn btn-primary" type="button"
+          onclick="window.generateParticipantProfileLink('${escapeHTML(assignment.membership_id)}','${escapeHTML(card.id)}')">
+          Profile Link
+        </button>`;
+}
+else if (card.card_status === "available") {
       actions = `
         <button class="btn btn-outline" data-nfc-block="${escapeHTML(card.id)}">Block</button>`;
     } else if (["blocked", "damaged"].includes(card.card_status)) {
