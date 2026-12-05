@@ -1,0 +1,765 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071b16">
+  <title>Staff Account Setup | Rijal Al-Fajr</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg: #071b16;
+      --surface: #10271f;
+      --surface2: #163329;
+      --gold: #d8b56d;
+      --gold-light: #f0d79d;
+      --text: #f5f3eb;
+      --muted: #a9b8ae;
+      --border: rgba(216,181,109,.2);
+      --success: #75d6a1;
+      --danger: #ff8585;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'DM Sans', sans-serif;
+      background:
+        radial-gradient(ellipse at 15% 10%, rgba(44,105,76,.24), transparent 45%),
+        radial-gradient(ellipse at 90% 90%, rgba(216,181,109,.09), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 510px;
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+
+    .logo {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 15px;
+      border: 1px solid rgba(216,181,109,.6);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--gold-light);
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      background: linear-gradient(145deg,#19392b,#091b14);
+      box-shadow: 0 0 35px rgba(216,181,109,.12);
+    }
+
+    .brand h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 27px;
+      margin: 0;
+      color: var(--gold-light);
+      letter-spacing: .4px;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    .card {
+      background: linear-gradient(145deg,rgba(19,48,37,.97),rgba(10,31,24,.98));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 30px;
+      box-shadow: 0 25px 80px rgba(0,0,0,.32);
+    }
+
+    .eyebrow {
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 29px;
+      margin: 12px 0 9px;
+    }
+
+    .description {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+      margin: 0 0 25px;
+    }
+
+    .account {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      background: rgba(255,255,255,.035);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      margin-bottom: 23px;
+    }
+
+    .account-icon {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: rgba(216,181,109,.12);
+      color: var(--gold-light);
+      font-size: 19px;
+    }
+
+    .account small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .account strong {
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .field { margin-bottom: 19px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 9px;
+    }
+
+    .input-wrap { position: relative; }
+
+    input {
+      width: 100%;
+      height: 51px;
+      padding: 0 48px 0 15px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 11px;
+      background: rgba(0,0,0,.19);
+      color: white;
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: .2s;
+    }
+
+    input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(216,181,109,.1);
+    }
+
+    input::placeholder { color: #73877b; }
+
+    .toggle {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 7px;
+    }
+
+    .strength {
+      display: flex;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .strength span {
+      height: 4px;
+      flex: 1;
+      background: rgba(255,255,255,.1);
+      border-radius: 5px;
+      transition: .2s;
+    }
+
+    .strength-text {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 7px;
+    }
+
+    .requirements {
+      background: rgba(0,0,0,.13);
+      border-radius: 11px;
+      padding: 13px 15px;
+      margin: 19px 0;
+    }
+
+    .requirements p {
+      color: var(--muted);
+      font-size: 11px;
+      margin: 0 0 8px;
+    }
+
+    .requirements p:last-child { margin-bottom: 0; }
+
+    .requirements span {
+      color: var(--success);
+      margin-right: 7px;
+    }
+
+    .primary {
+      width: 100%;
+      height: 53px;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(100deg,#c49a4e,#eed49a);
+      color: #17251b;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .primary:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .message {
+      display: none;
+      padding: 13px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    .message.error {
+      display: block;
+      color: #ffd0d0;
+      background: rgba(255,80,80,.1);
+      border: 1px solid rgba(255,100,100,.25);
+    }
+
+    .message.success {
+      display: block;
+      color: #baf4d1;
+      background: rgba(60,190,115,.1);
+      border: 1px solid rgba(60,190,115,.25);
+    }
+
+    .loading {
+      text-align: center;
+      padding: 25px 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      margin: 0 auto 12px;
+      border: 3px solid rgba(255,255,255,.12);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .success-icon {
+      width: 65px;
+      height: 65px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      margin: 0 auto 17px;
+      color: var(--success);
+      border: 1px solid rgba(117,214,161,.4);
+      background: rgba(117,214,161,.1);
+      font-size: 29px;
+    }
+
+    .completed { text-align: center; }
+
+    .completed h2 { color: var(--gold-light); }
+
+    .footer {
+      text-align: center;
+      color: #71877a;
+      font-size: 11px;
+      line-height: 1.8;
+      margin-top: 22px;
+    }
+
+    .footer a {
+      color: var(--gold);
+      text-decoration: none;
+    }
+
+    .hidden { display: none !important; }
+
+    @media(max-width:480px) {
+      .card { padding: 23px 19px; }
+      .brand h1 { font-size: 24px; }
+      h2 { font-size: 26px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="shell">
+
+    <header class="brand">
+      <div class="logo">RF</div>
+      <h1>RIJAL AL-FAJR</h1>
+      <p>Youth Initiative · Dakshina Kannada</p>
+    </header>
+
+    <section class="card">
+
+      <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <div id="loadingText">Verifying your invitation securely...</div>
+      </div>
+
+      <div id="setupPanel" class="hidden">
+        <div class="eyebrow">Staff onboarding</div>
+        <h2>Create your password</h2>
+        <p class="description">
+          Welcome to Rijal Al-Fajr. Your invitation has been verified.
+          Create a secure password to complete your staff account setup.
+        </p>
+
+        <div class="account">
+          <div class="account-icon">✉</div>
+          <div>
+            <small>Invited email address</small>
+            <strong id="userEmail">Loading...</strong>
+          </div>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <form id="passwordForm">
+
+          <div class="field">
+            <label for="password">Create password</label>
+            <div class="input-wrap">
+              <input
+                id="password"
+                type="password"
+                placeholder="Enter a strong password"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              >
+              <button class="toggle" type="button" data-toggle="password">
+                Show
+              </button>
+            </div>
+
+            <div class="strength">
+              <span id="s1"></span>
+              <span id="s2"></span>
+              <span id="s3"></span>
+              <span id="s4"></span>
+            </div>
+            <div id="strengthText" class="strength-text">
+              Password strength: Not entered
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="confirmPassword">Confirm password</label>
+            <div class="input-wrap">
+              <input
+                id="confirmPassword"
+                type="password"
+                placeholder="Enter your password again"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              >
+              <button class="toggle" type="button" data-toggle="confirmPassword">
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="requirements">
+            <p><span>✓</span> At least 8 characters</p>
+            <p><span>✓</span> At least one uppercase or lowercase letter</p>
+            <p><span>✓</span> At least one number</p>
+            <p><span>✓</span> Both password fields must match</p>
+          </div>
+
+          <button id="submitButton" class="primary" type="submit">
+            Create my password
+          </button>
+
+        </form>
+      </div>
+
+      <div id="completedPanel" class="completed hidden">
+        <div class="success-icon">✓</div>
+        <div class="eyebrow">Account setup complete</div>
+        <h2>Welcome aboard!</h2>
+        <p class="description">
+          Your password has been created successfully.
+          Your Rijal Al-Fajr staff account is ready.
+        </p>
+
+        <div class="account" style="text-align:left">
+          <div class="account-icon">✓</div>
+          <div>
+            <small>Account email</small>
+            <strong id="completedEmail"></strong>
+          </div>
+        </div>
+
+        <a
+          class="primary"
+          href="https://aboobakkerfahiz57-design.github.io/rijal-al-fajr-platform/"
+          style="display:grid;place-items:center;text-decoration:none"
+        >
+          Return to Rijal Al-Fajr
+        </a>
+      </div>
+
+      <div id="errorPanel" class="hidden">
+        <div class="eyebrow">Invitation status</div>
+        <h2>Unable to verify invitation</h2>
+        <div id="errorMessage" class="message error">
+          This invitation could not be verified.
+        </div>
+        <p class="description">
+          Your invitation may have expired or already been used.
+          Please contact your Masjid President or the Founder
+          to request a new invitation.
+        </p>
+        <a
+          class="primary"
+          href="https://aboobakkerfahiz57-design.github.io/rijal-al-fajr-platform/"
+          style="display:grid;place-items:center;text-decoration:none"
+        >
+          Return to homepage
+        </a>
+      </div>
+
+    </section>
+
+    <footer class="footer">
+      <strong>RIJAL AL-FAJR YOUTH INITIATIVE</strong><br>
+      Building consistency. Strengthening our community.<br>
+      <a href="mailto:rijalalfajrdk@gmail.com">Contact support</a>
+    </footer>
+
+  </main>
+
+  <script>
+    // ============================================
+    // SUPABASE CONFIGURATION
+    // ============================================
+
+    const SUPABASE_URL =
+      "https://ntfuwhobzjwkruqwnhnv.supabase.co";
+
+    const SUPABASE_PUBLISHABLE_KEY =
+      "sb_publishable_ZJdGVRHdyFGljUN-UkTMvQ_c8jNu5h6";
+
+    const supabase = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY,
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false
+        }
+      }
+    );
+
+    let invitationVerified = false;
+    let currentEmail = "";
+
+    const $ = (id) => document.getElementById(id);
+
+    function showPanel(panelId) {
+      ["loading", "setupPanel", "completedPanel", "errorPanel"]
+        .forEach(id => $(id).classList.add("hidden"));
+
+      $(panelId).classList.remove("hidden");
+    }
+
+    function showMessage(message, type = "error") {
+      const box = $("message");
+      box.textContent = message;
+      box.className = "message " + type;
+    }
+
+    function showError(message) {
+      $("errorMessage").textContent = message;
+      showPanel("errorPanel");
+    }
+
+    function cleanAuthUrl() {
+      const cleanUrl =
+        window.location.origin +
+        window.location.pathname;
+
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+
+    // ============================================
+    // VERIFY INVITATION
+    // Supports PKCE code and implicit token callback.
+    // ============================================
+
+    async function verifyInvitation() {
+      try {
+        const url = new URL(window.location.href);
+
+        const queryError =
+          url.searchParams.get("error_description") ||
+          url.searchParams.get("error");
+
+        const hashParams =
+          new URLSearchParams(url.hash.replace(/^#/, ""));
+
+        const hashError =
+          hashParams.get("error_description") ||
+          hashParams.get("error");
+
+        if (queryError || hashError) {
+          throw new Error(
+            queryError || hashError
+          );
+        }
+
+        // PKCE callback.
+        const code = url.searchParams.get("code");
+
+        if (code) {
+          const { error } =
+            await supabase.auth.exchangeCodeForSession(code);
+
+          if (error) throw error;
+
+          cleanAuthUrl();
+          invitationVerified = true;
+        }
+
+        // Implicit callback.
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+
+        if (accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken
+          });
+
+          if (error) throw error;
+
+          cleanAuthUrl();
+          invitationVerified = true;
+        }
+
+        if (!invitationVerified) {
+          throw new Error(
+            "No valid invitation confirmation was found. Please open the original invitation email link."
+          );
+        }
+
+        const {
+          data: { user },
+          error: userError
+        } = await supabase.auth.getUser();
+
+        if (userError || !user) {
+          throw new Error(
+            "Your invitation session is invalid. Please request a new invitation."
+          );
+        }
+
+        currentEmail = user.email || "";
+
+        if (!currentEmail) {
+          throw new Error("Unable to identify your invited email address.");
+        }
+
+        $("userEmail").textContent = currentEmail;
+
+        showPanel("setupPanel");
+
+      } catch (error) {
+        console.error("Invitation verification failed:", error);
+
+        showError(
+          error.message ||
+          "Unable to verify this invitation. Please request a new one."
+        );
+      }
+    }
+
+    // ============================================
+    // PASSWORD STRENGTH
+    // ============================================
+
+    function calculateStrength(password) {
+      let score = 0;
+
+      if (password.length >= 8) score++;
+      if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++;
+      if (/[0-9]/.test(password)) score++;
+      if (/[^A-Za-z0-9]/.test(password)) score++;
+
+      return score;
+    }
+
+    $("password").addEventListener("input", () => {
+      const password = $("password").value;
+      const score = calculateStrength(password);
+
+      for (let i = 1; i <= 4; i++) {
+        $("s" + i).style.background =
+          i <= score ? "#75d6a1" : "rgba(255,255,255,.1)";
+      }
+
+      const labels = [
+        "Not entered",
+        "Weak",
+        "Fair",
+        "Good",
+        "Strong"
+      ];
+
+      $("strengthText").textContent =
+        "Password strength: " + labels[score];
+    });
+
+    // ============================================
+    // SHOW / HIDE PASSWORD
+    // ============================================
+
+    document.querySelectorAll("[data-toggle]").forEach(button => {
+      button.addEventListener("click", () => {
+        const input = $(button.dataset.toggle);
+
+        input.type =
+          input.type === "password" ? "text" : "password";
+
+        button.textContent =
+          input.type === "password" ? "Show" : "Hide";
+      });
+    });
+
+    // ============================================
+    // SAVE PASSWORD
+    // ============================================
+
+    $("passwordForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (!invitationVerified) {
+        showMessage("Your invitation has not been verified.");
+        return;
+      }
+
+      const password = $("password").value;
+      const confirmPassword = $("confirmPassword").value;
+
+      if (password.length < 8) {
+        showMessage("Password must contain at least 8 characters.");
+        return;
+      }
+
+      if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+        showMessage("Include at least one letter and one number.");
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        showMessage("Your passwords do not match.");
+        return;
+      }
+
+      const button = $("submitButton");
+      button.disabled = true;
+      button.textContent = "Creating secure password...";
+
+      try {
+        const {
+          data: { user },
+          error: userError
+        } = await supabase.auth.getUser();
+
+        if (userError || !user) {
+          throw new Error("Your invitation session has expired. Request a new invitation.");
+        }
+
+        const { error } = await supabase.auth.updateUser({
+          password: password
+        });
+
+        if (error) throw error;
+
+        // Clear password fields from the page.
+        $("password").value = "";
+        $("confirmPassword").value = "";
+
+        $("completedEmail").textContent = currentEmail;
+
+        showPanel("completedPanel");
+
+      } catch (error) {
+        console.error("Password setup failed:", error);
+
+        showMessage(
+          error.message || "Unable to create your password. Please try again."
+        );
+
+        button.disabled = false;
+        button.textContent = "Create my password";
+      }
+    });
+
+    // ============================================
+    // START
+    // ============================================
+
+    verifyInvitation();
+  </script>
+
+</body>
+</html>
