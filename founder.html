@@ -1971,6 +1971,50 @@ document.getElementById("refreshAttendance")
 
 document.getElementById("attSessionDate").value = getIndiaDate();
 
+
+window.generateParticipantProfileLink = async function(membershipId, cardId) {
+    if (!founderUser) {
+        alert("Please log in as the founder first.");
+        return;
+    }
+
+    if (!confirm("Generate a participant profile link for this assigned card?")) {
+        return;
+    }
+
+    try {
+        const { data, error } = await db.rpc(
+            "generate_raf_participant_card_link",
+            {
+                p_membership_id: membershipId,
+                p_card_id: cardId
+            }
+        );
+
+        if (error) throw error;
+
+        if (!data || !data.success || !data.token) {
+            throw new Error("Invalid response from the token generator.");
+        }
+
+        const profileUrl = new URL(
+            "participant.html",
+            window.location.href
+        );
+
+        profileUrl.hash = data.token;
+
+        window.prompt(
+            "Copy this participant's private profile link:",
+            profileUrl.toString()
+        );
+
+    } catch (error) {
+        console.error("Profile link generation failed:", error);
+        alert("Unable to generate profile link: " + error.message);
+    }
+};
+
 </script>
 </body>
 </html>
