@@ -5,22 +5,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#101b16">
+  <meta name="theme-color" content="#071f17">
 
   <title>My Profile | RIJAL AL-FAJR</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     :root {
-      --bg: #f4f6f2;
-      --green: #153d2b;
-      --green2: #205b3e;
-      --gold: #c49a46;
-      --text: #18231c;
-      --muted: #758078;
-      --white: #ffffff;
-      --border: #e6ebe5;
+      --deep: #071f17;
+      --green: #103c2b;
+      --green2: #18563b;
+      --green3: #26734e;
+      --gold: #d6b15e;
+      --gold-light: #f5df9e;
+      --cream: #f5f1e7;
+      --paper: #fffdf8;
+      --text: #17251d;
+      --muted: #7b877e;
+      --line: rgba(20, 55, 37, .10);
+      --shadow: 0 18px 45px rgba(9, 35, 23, .09);
     }
 
     * {
@@ -29,207 +37,620 @@
       padding: 0;
     }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: Arial, sans-serif;
-      min-height: 100vh;
+    html {
+      scroll-behavior: smooth;
     }
 
-    header {
-      background: var(--green);
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 15%, rgba(214,177,94,.10), transparent 28%),
+        radial-gradient(circle at 90% 40%, rgba(24,86,59,.08), transparent 30%),
+        var(--cream);
+      color: var(--text);
+      font-family: "Inter", Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .14;
+      background-image:
+        linear-gradient(45deg, transparent 46%, rgba(20,65,43,.08) 49%, transparent 52%),
+        linear-gradient(-45deg, transparent 46%, rgba(20,65,43,.08) 49%, transparent 52%);
+      background-size: 42px 42px;
+      z-index: -1;
+    }
+
+    /* WELCOME INTRO */
+
+    .welcome-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at center, rgba(35,103,68,.45), transparent 45%),
+        var(--deep);
       color: white;
-      padding: 25px 18px 48px;
       text-align: center;
+      transition: opacity .9s ease, visibility .9s ease;
+    }
+
+    .welcome-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .welcome-content {
+      width: min(100%, 520px);
+      animation: welcomeRise 1.2s ease both;
+    }
+
+    .welcome-ornament {
+      width: 104px;
+      height: 104px;
+      margin: 0 auto 25px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(230,197,120,.65);
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 8px rgba(214,177,94,.06),
+        0 0 45px rgba(214,177,94,.20);
+      color: var(--gold-light);
+      font-size: 42px;
+      animation: coinFloat 3s ease-in-out infinite;
+    }
+
+    .bismillah {
+      color: var(--gold-light);
+      font-family: "Amiri", serif;
+      font-size: clamp(30px, 7vw, 43px);
+      line-height: 1.8;
+      margin-bottom: 12px;
+    }
+
+    .welcome-translation {
+      color: rgba(255,255,255,.75);
+      font-size: 12px;
+      line-height: 1.8;
+      max-width: 360px;
+      margin: 0 auto 28px;
+    }
+
+    .welcome-title {
+      color: white;
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: 3px;
+    }
+
+    .welcome-subtitle {
+      color: var(--gold-light);
+      font-size: 10px;
+      letter-spacing: 4px;
+      margin-top: 10px;
+    }
+
+    .welcome-line {
+      width: 75px;
+      height: 2px;
+      margin: 25px auto 0;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    @keyframes welcomeRise {
+      from { opacity: 0; transform: translateY(25px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes coinFloat {
+      0%, 100% { transform: translateY(0) rotateY(0); }
+      50% { transform: translateY(-9px) rotateY(12deg); }
+    }
+
+    /* MAIN HEADER */
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 245px;
+      padding: 35px 20px 75px;
+      text-align: center;
+      color: white;
+      background:
+        radial-gradient(ellipse at 50% 120%, rgba(45,119,77,.65), transparent 55%),
+        linear-gradient(135deg, #061c14, #12452f 60%, #09271b);
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border: 1px solid rgba(214,177,94,.16);
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+
+    .hero::before {
+      top: -150px;
+      left: -90px;
+    }
+
+    .hero::after {
+      bottom: -175px;
+      right: -90px;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
     }
 
     .brand {
-      color: #e3c47f;
-      font-size: 12px;
-      letter-spacing: 3px;
-      font-weight: bold;
+      color: var(--gold-light);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 5px;
     }
 
-    header h1 {
-      margin-top: 12px;
-      font-size: 25px;
+    .hero h1 {
+      margin-top: 13px;
+      font-size: clamp(25px, 5vw, 34px);
+      font-weight: 800;
+      letter-spacing: -.8px;
     }
 
-    header p {
-      color: #d1ddd4;
+    .hero p {
+      margin-top: 9px;
+      color: rgba(255,255,255,.72);
       font-size: 12px;
-      margin-top: 7px;
+      letter-spacing: 1.5px;
     }
+
+    .hero-divider {
+      width: 90px;
+      height: 2px;
+      margin: 20px auto 0;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    /* PAGE LAYOUT */
 
     main {
-      width: min(100% - 28px, 650px);
-      margin: -27px auto 40px;
+      width: min(100% - 30px, 720px);
+      margin: -42px auto 45px;
       position: relative;
+      z-index: 2;
     }
 
     .card {
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 17px;
-      padding: 20px;
-      margin-bottom: 15px;
-      box-shadow: 0 5px 20px rgba(20,40,25,.04);
+      position: relative;
+      background: rgba(255,253,248,.94);
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 23px;
+      padding: 23px;
+      margin-bottom: 17px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      animation: cardEnter .7s ease both;
     }
 
-    .profile {
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* MEMBERSHIP CARD */
+
+    .membership-card {
+      overflow: hidden;
+      padding: 30px 22px 25px;
       text-align: center;
-      padding: 27px 20px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(214,177,94,.12), transparent 45%),
+        linear-gradient(145deg, #fffefa, #f7f4e9);
+      border: 1px solid rgba(214,177,94,.42);
     }
 
-    .avatar {
-      width: 76px;
-      height: 76px;
+    .membership-card::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(214,177,94,.25);
+      border-radius: 17px;
+      pointer-events: none;
+    }
+
+    .member-label {
+      position: relative;
+      color: #987638;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      margin-bottom: 20px;
+    }
+
+    .avatar-frame {
+      position: relative;
+      width: 126px;
+      height: 126px;
+      margin: 0 auto 18px;
+      padding: 5px;
       border-radius: 50%;
-      background: #e8efe8;
+      background: conic-gradient(
+        from 0deg,
+        #9a702c,
+        #f5df9e,
+        #b18437,
+        #f8e6b0,
+        #9a702c
+      );
+      box-shadow:
+        0 9px 24px rgba(99,73,28,.20),
+        0 0 0 5px rgba(214,177,94,.10);
+      animation: frameGlow 4s ease-in-out infinite;
+    }
+
+    @keyframes frameGlow {
+      0%, 100% { box-shadow: 0 9px 24px rgba(99,73,28,.20), 0 0 0 5px rgba(214,177,94,.10); }
+      50% { box-shadow: 0 10px 30px rgba(99,73,28,.28), 0 0 0 9px rgba(214,177,94,.12); }
+    }
+
+    #avatar {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e8eee5;
       color: var(--green);
+      font-size: 34px;
+      font-weight: 800;
+      border: 3px solid white;
+    }
+
+    #avatar img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      border-radius: 50%;
+    }
+
+    .member-name {
+      position: relative;
+      font-size: 23px;
+      font-weight: 800;
+      color: #183a29;
+      margin-bottom: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .membership-number {
+      color: #778278;
+      font-size: 12px;
+    }
+
+    .membership-number strong {
+      color: #9b7837;
+      letter-spacing: .5px;
+    }
+
+    .member-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 15px;
+      padding: 8px 15px;
+      border-radius: 30px;
+      background: #e5f2e7;
+      color: #21613a;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #2d9b50;
+      box-shadow: 0 0 0 4px rgba(45,155,80,.12);
+    }
+
+    /* 3D MEMBERSHIP COIN */
+
+    .coin-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 17px;
+      margin-top: 25px;
+      padding-top: 19px;
+      border-top: 1px solid rgba(190,151,72,.22);
+    }
+
+    .membership-coin {
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
       display: grid;
       place-items: center;
-      font-size: 27px;
-      font-weight: bold;
-      margin: 0 auto 14px;
-    }
-    .avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
-    display: block;
-}
-
-    .profile h2 {
-      font-size: 22px;
-      margin-bottom: 7px;
+      border-radius: 50%;
+      color: #684819;
+      background:
+        radial-gradient(circle at 35% 28%, #fff3c7, transparent 35%),
+        linear-gradient(145deg, #f7df9d, #b88735 55%, #f0d48a);
+      border: 3px double #9e742d;
+      box-shadow:
+        inset 0 2px 5px rgba(255,255,255,.8),
+        inset 0 -4px 7px rgba(93,59,12,.24),
+        0 7px 13px rgba(99,73,28,.23);
+      transform-style: preserve-3d;
+      animation: coinRotate 7s ease-in-out infinite;
     }
 
-    .membership {
-      color: var(--muted);
-      font-size: 13px;
+    .coin-inner {
+      width: 52px;
+      height: 52px;
+      border: 1px solid rgba(112,76,20,.65);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-family: "Amiri", serif;
+      font-size: 19px;
+      line-height: 1;
     }
 
-    .approved {
-      display: inline-block;
-      margin-top: 13px;
-      padding: 7px 13px;
-      background: #e7f5e9;
-      color: #26743a;
-      border-radius: 30px;
+    @keyframes coinRotate {
+      0%, 100% { transform: perspective(500px) rotateY(-12deg) rotateX(5deg); }
+      50% { transform: perspective(500px) rotateY(12deg) rotateX(-5deg); }
+    }
+
+    .coin-caption {
+      text-align: left;
+    }
+
+    .coin-caption strong {
+      display: block;
+      color: #8b682d;
       font-size: 11px;
-      font-weight: bold;
+      letter-spacing: 1.5px;
+    }
+
+    .coin-caption span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.6;
+    }
+
+    /* SECTION HEADINGS */
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 19px;
+    }
+
+    .heading-icon {
+      width: 37px;
+      height: 37px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: #eaf1e9;
+      color: #245a3c;
+      font-size: 17px;
     }
 
     .section-title {
+      color: #183e2b;
       font-size: 16px;
-      margin-bottom: 17px;
-      color: var(--green);
+      font-weight: 800;
     }
+
+    .section-subtitle {
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 4px;
+    }
+
+    /* CHALLENGE STATS */
 
     .stats {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
     }
 
     .stat {
-      background: #f5f8f4;
-      border-radius: 12px;
-      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      padding: 17px;
+      min-height: 103px;
+      border-radius: 17px;
+      background: linear-gradient(145deg, #f3f7f0, #eaf1e8);
+      border: 1px solid rgba(36,90,60,.07);
+      transition: transform .25s ease, box-shadow .25s ease;
+    }
+
+    .stat:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 9px 18px rgba(20,70,42,.09);
+    }
+
+    .stat::after {
+      content: "";
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      right: -25px;
+      bottom: -30px;
+      border: 1px solid rgba(36,90,60,.10);
+      border-radius: 50%;
     }
 
     .stat strong {
       display: block;
-      font-size: 27px;
-      color: var(--green);
+      color: #16442d;
+      font-size: 31px;
+      font-weight: 800;
+      line-height: 1.2;
     }
 
     .stat span {
-      color: var(--muted);
+      display: block;
+      margin-top: 7px;
+      color: #758178;
+      font-size: 11px;
+    }
+
+    .progress-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 22px;
+      margin-bottom: 9px;
+    }
+
+    .progress-header strong {
+      color: #214b32;
       font-size: 12px;
+    }
+
+    .progress-header span {
+      color: #9a793b;
+      font-size: 11px;
+      font-weight: 800;
     }
 
     .progress-track {
-      height: 10px;
-      background: #e8eee7;
-      border-radius: 20px;
+      height: 13px;
       overflow: hidden;
-      margin: 13px 0 8px;
+      border-radius: 30px;
+      background: #e7ece4;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,.06);
     }
 
     .progress-fill {
-      height: 100%;
       width: 0;
-      background: var(--green2);
-      border-radius: 20px;
-      transition: width .4s;
+      height: 100%;
+      border-radius: 30px;
+      background: linear-gradient(90deg, #174b32, #3c9660, #d6b15e);
+      box-shadow: 0 0 12px rgba(44,130,78,.25);
+      transition: width 1.2s cubic-bezier(.2,.8,.2,1);
     }
 
-    .muted {
+    .progress-note {
+      margin-top: 9px;
       color: var(--muted);
-      font-size: 12px;
+      font-size: 10px;
     }
+
+    /* RECORDS */
 
     .record {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border);
-      gap: 10px;
-      font-size: 13px;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
     }
 
     .record:last-child {
       border-bottom: none;
     }
 
-    .record small {
-      color: var(--muted);
+    .record-date {
+      color: #34463a;
+      font-weight: 600;
     }
 
+    .verified-label {
+      color: #26743a;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* ANNOUNCEMENTS AND PRIZES */
+
     .announcement {
-      background: #f7f9f5;
-      padding: 14px;
-      border-radius: 12px;
-      margin-bottom: 10px;
+      position: relative;
+      padding: 16px;
+      margin-bottom: 11px;
+      border: 1px solid rgba(31,83,53,.08);
+      border-radius: 15px;
+      background: linear-gradient(145deg, #f7f9f4, #f0f5ed);
+    }
+
+    .announcement:last-child {
+      margin-bottom: 0;
     }
 
     .announcement h3 {
+      color: #1b3c29;
       font-size: 14px;
       margin-bottom: 7px;
     }
 
     .announcement p {
-      font-size: 13px;
-      line-height: 1.6;
-      color: #606d63;
+      color: #657269;
+      font-size: 12px;
+      line-height: 1.7;
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
 
     .tag {
       display: inline-block;
-      color: #76591e;
-      background: #f8f0dc;
       padding: 5px 9px;
+      margin-bottom: 9px;
       border-radius: 20px;
-      font-size: 10px;
-      margin-bottom: 8px;
+      color: #85652c;
+      background: #f6edda;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .7px;
       text-transform: uppercase;
     }
 
     .empty {
+      padding: 19px 8px;
       color: var(--muted);
       text-align: center;
-      padding: 15px 5px;
-      font-size: 13px;
+      font-size: 12px;
+      line-height: 1.7;
     }
+
+    /* LOADING AND ERROR */
 
     #loading, #error {
       text-align: center;
-      padding: 55px 20px;
+      padding: 55px 22px;
     }
 
     #error {
@@ -240,424 +661,735 @@
       display: none;
     }
 
+    .loader-coin {
+      width: 49px;
+      height: 49px;
+      margin: 0 auto 17px;
+      border: 3px solid rgba(214,177,94,.25);
+      border-top-color: #b88a39;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* FOOTER */
+
     .footer {
+      padding: 28px 15px 35px;
+      color: #7e897f;
       text-align: center;
-      padding: 20px;
-      color: var(--muted);
-      font-size: 11px;
-      line-height: 1.7;
+      font-size: 10px;
+      line-height: 2;
     }
 
-    @media(max-width:400px) {
-      header h1 { font-size: 22px; }
-      .card { padding: 16px; }
+    .footer strong {
+      color: #8e7139;
+      letter-spacing: 2px;
     }
-  /* RIJAL AL-FAJR — Participant Photo Polish */
-#avatar {
-    width: 108px;
-    height: 108px;
-    min-width: 108px;
-    border-radius: 50%;
-    overflow: hidden;
-    margin: 0 auto 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 4px solid #ffffff;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
-    background: #e8eee5;
-}
 
-#avatar img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-    border-radius: 50%;
-}
+    .footer-arabic {
+      color: #9a793b;
+      font-family: "Amiri", serif;
+      font-size: 21px;
+      margin-bottom: 5px;
+    }
+
+    /* MOBILE */
+
+    @media (max-width: 480px) {
+      .hero {
+        min-height: 220px;
+        padding-top: 29px;
+      }
+
+      main {
+        width: min(100% - 22px, 720px);
+      }
+
+      .card {
+        padding: 18px;
+        border-radius: 19px;
+      }
+
+      .membership-card {
+        padding: 25px 16px 21px;
+      }
+
+      .avatar-frame {
+        width: 112px;
+        height: 112px;
+      }
+
+      .member-name {
+        font-size: 20px;
+      }
+
+      .stat {
+        padding: 14px;
+        min-height: 94px;
+      }
+
+      .stat strong {
+        font-size: 27px;
+      }
+
+      .coin-area {
+        gap: 13px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
   </style>
 </head>
 
 <body>
 
-<header>
-  <div class="brand">RIJAL AL-FAJR</div>
-  <h1>My Participant Profile</h1>
-  <p>Fajr Consistency Initiative</p>
-</header>
+  <!-- WELCOME INTRO -->
+  <div class="welcome-screen" id="welcomeScreen">
+    <div class="welcome-content">
+      <div class="welcome-ornament">☪</div>
 
-<main>
+      <div class="bismillah" lang="ar" dir="rtl">
+        بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+      </div>
 
-  <section id="loading" class="card">
-    <h3>Loading your profile...</h3>
-    <p class="muted" style="margin-top:10px">
-      Please wait.
-    </p>
-  </section>
-
-  <section id="error" class="card">
-    <h2>Profile unavailable</h2>
-    <p id="errorMessage" class="muted" style="margin-top:12px">
-      Invalid or expired card link.
-    </p>
-    <p class="muted" style="margin-top:12px">
-      Please contact your masjid administrator.
-    </p>
-  </section>
-
-  <div id="profileContent">
-
-    <section class="card profile">
-      <div class="avatar" id="avatar">R</div>
-      <h2 id="participantName">Participant</h2>
-      <p class="membership">
-        Membership No: <strong id="membershipNumber"></strong>
+      <p class="welcome-translation">
+        In the name of Allah, the Most Compassionate,
+        the Most Merciful.
       </p>
-      <span class="approved">APPROVED MEMBER</span>
-    </section>
 
-    <section class="card">
-      <h3 class="section-title">My Fajr Challenge</h3>
+      <h2 class="welcome-title">WELCOME</h2>
+      <p class="welcome-subtitle">RIJAL AL-FAJR</p>
 
-      <div class="stats">
-        <div class="stat">
-          <strong id="currentStreak">0</strong>
-          <span>Current streak</span>
-        </div>
-
-        <div class="stat">
-          <strong id="longestStreak">0</strong>
-          <span>Longest streak</span>
-        </div>
-
-        <div class="stat">
-          <strong id="verifiedDays">0</strong>
-          <span>Verified days</span>
-        </div>
-
-        <div class="stat">
-          <strong id="targetDays">40</strong>
-          <span>Challenge target</span>
-        </div>
-      </div>
-
-      <div class="progress-track">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
-
-      <p class="muted" id="progressText">0% completed</p>
-    </section>
-
-    <section class="card">
-      <h3 class="section-title">My Attendance</h3>
-      <div id="attendanceList"></div>
-    </section>
-
-    <section class="card">
-      <h3 class="section-title">Masjid Announcements</h3>
-      <div id="announcementList"></div>
-    </section>
-
-    <section class="card">
-      <h3 class="section-title">Available Prizes</h3>
-      <div id="availablePrizes"></div>
-    </section>
-
-    <section class="card">
-      <h3 class="section-title">My Achievements</h3>
-      <div id="earnedPrizes"></div>
-    </section>
-
+      <div class="welcome-line"></div>
+    </div>
   </div>
 
-  <div class="footer">
-    RIJAL AL-FAJR<br>
-    Fajr Consistency Initiative<br>
-    Supporting young people in building consistency in Fajr prayer.
-  </div>
+  <!-- HEADER -->
+  <header class="hero">
+    <div class="hero-content">
+      <div class="brand">RIJAL AL-FAJR</div>
+      <h1>My Participant Profile</h1>
+      <p>FAJR CONSISTENCY INITIATIVE</p>
+      <div class="hero-divider"></div>
+    </div>
+  </header>
 
-</main>
+  <main>
 
-<script>
-  const SUPABASE_URL =
-    "https://ntfuwhobzjwkruqwnhnv.supabase.co";
+    <!-- LOADING -->
+    <section id="loading" class="card">
+      <div class="loader-coin"></div>
+      <h3>Preparing your profile</h3>
+      <p class="empty">Please wait while we securely load your membership.</p>
+    </section>
 
-  const SUPABASE_ANON_KEY =
-    "sb_publishable_ZJdGVRHdyFGljUN-UkTMvQ_c8jNu5h6";
+    <!-- ERROR -->
+    <section id="error" class="card">
+      <h2>Profile unavailable</h2>
+      <p id="errorMessage" class="empty">
+        Invalid or expired card link.
+      </p>
+      <p class="empty">
+        Please contact your masjid administrator.
+      </p>
+    </section>
 
-  const db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY
-  );
+    <!-- PARTICIPANT PROFILE -->
+    <div id="profileContent">
 
-  const loading = document.getElementById("loading");
-  const errorBox = document.getElementById("error");
-  const profileContent = document.getElementById("profileContent");
+      <!-- MEMBERSHIP CARD -->
+      <section class="card membership-card">
 
-  function showError(message) {
-    loading.style.display = "none";
-    profileContent.style.display = "none";
-    errorBox.style.display = "block";
-    document.getElementById("errorMessage").textContent = message;
-  }
+        <div class="member-label">
+          OFFICIAL PARTICIPANT MEMBERSHIP
+        </div>
 
-  function addText(parent, tag, text, className) {
-    const element = document.createElement(tag);
-    element.textContent = text ?? "";
-    if (className) element.className = className;
-    parent.appendChild(element);
-    return element;
-  }
+        <div class="avatar-frame">
+          <div id="avatar">R</div>
+        </div>
 
-  function formatDate(value) {
-    if (!value) return "Date unavailable";
+        <h2 class="member-name" id="participantName">
+          Participant
+        </h2>
 
-    const date = new Date(value);
+        <p class="membership-number">
+          Membership No:
+          <strong id="membershipNumber"></strong>
+        </p>
 
-    return date.toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric"
-    });
-  }
+        <div class="member-status">
+          <span class="status-dot"></span>
+          APPROVED MEMBER
+        </div>
 
-  function formatTime(value) {
-    if (!value) return "";
+        <div class="coin-area">
+          <div class="membership-coin">
+            <div class="coin-inner" lang="ar" dir="rtl">
+              فجر
+            </div>
+          </div>
 
-    return new Date(value).toLocaleTimeString("en-IN", {
-      hour: "2-digit",
-      minute: "2-digit"
-    });
-  }
+          <div class="coin-caption">
+            <strong>RIJAL AL-FAJR</strong>
+            <span>
+              Fajr Consistency Initiative<br>
+              Official Membership Identity
+            </span>
+          </div>
+        </div>
 
-  function renderAttendance(records) {
-    const container = document.getElementById("attendanceList");
-    container.replaceChildren();
+      </section>
 
-    if (!records || records.length === 0) {
-      addText(container, "p", "No verified attendance records yet.", "empty");
-      return;
-    }
+      <!-- CHALLENGE -->
+      <section class="card">
 
-    records.forEach(record => {
-      const row = document.createElement("div");
-      row.className = "record";
+        <div class="section-heading">
+          <div class="heading-icon">✦</div>
+          <div>
+            <h3 class="section-title">My Fajr Challenge</h3>
+            <p class="section-subtitle">Your journey towards 40 consecutive days</p>
+          </div>
+        </div>
 
-      const left = document.createElement("span");
-      left.textContent = formatDate(record.date);
+        <div class="stats">
 
-      const right = document.createElement("span");
-      right.textContent = "✓ Verified";
-      right.style.color = "#26743a";
-      right.style.fontWeight = "bold";
+          <div class="stat">
+            <strong id="currentStreak">0</strong>
+            <span>Current streak</span>
+          </div>
 
-      row.append(left, right);
-      container.appendChild(row);
-    });
-  }
+          <div class="stat">
+            <strong id="longestStreak">0</strong>
+            <span>Longest streak</span>
+          </div>
 
-  function renderAnnouncements(records) {
-    const container = document.getElementById("announcementList");
-    container.replaceChildren();
+          <div class="stat">
+            <strong id="verifiedDays">0</strong>
+            <span>Verified days</span>
+          </div>
 
-    if (!records || records.length === 0) {
-      addText(container, "p", "No new announcements.", "empty");
-      return;
-    }
+          <div class="stat">
+            <strong id="targetDays">40</strong>
+            <span>Challenge target</span>
+          </div>
 
-    records.forEach(item => {
-      const card = document.createElement("div");
-      card.className = "announcement";
+        </div>
 
-      addText(card, "span", item.type || "Update", "tag");
-      addText(card, "h3", item.title);
-      addText(card, "p", item.message);
+        <div class="progress-header">
+          <strong>Challenge progress</strong>
+          <span id="progressPercentage">0%</span>
+        </div>
 
-      if (item.published_at) {
-        addText(card, "small", formatDate(item.published_at), "muted");
-      }
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
 
-      container.appendChild(card);
-    });
-  }
+        <p class="progress-note" id="progressText">
+          0 of 40 consecutive days · 0% completed
+        </p>
 
-  function renderPrizes(records, containerId, emptyMessage) {
-    const container = document.getElementById(containerId);
-    container.replaceChildren();
+      </section>
 
-    if (!records || records.length === 0) {
-      addText(container, "p", emptyMessage, "empty");
-      return;
-    }
+      <!-- ATTENDANCE -->
+      <section class="card">
 
-    records.forEach(item => {
-      const card = document.createElement("div");
-      card.className = "announcement";
+        <div class="section-heading">
+          <div class="heading-icon">◷</div>
+          <div>
+            <h3 class="section-title">My Attendance</h3>
+            <p class="section-subtitle">Your verified Fajr attendance records</p>
+          </div>
+        </div>
 
-      addText(card, "h3", item.title);
-      if (item.description) {
-        addText(card, "p", item.description);
-      }
-      if (item.category) {
-        addText(card, "small", item.category, "muted");
-      }
-      if (item.awarded_at) {
-        addText(card, "small", "Awarded: " + formatDate(item.awarded_at), "muted");
-      }
+        <div id="attendanceList"></div>
 
-      container.appendChild(card);
-    });
-  }
-  
+      </section>
 
-async function loadParticipantPhoto(token) {
-  const avatar = document.getElementById("avatar");
+      <!-- ANNOUNCEMENTS -->
+      <section class="card">
 
-  try {
-    const { data, error } = await db.functions.invoke(
-      "participant-photo",
-      {
-        body: { token: token }
-      }
+        <div class="section-heading">
+          <div class="heading-icon">✧</div>
+          <div>
+            <h3 class="section-title">Masjid Announcements</h3>
+            <p class="section-subtitle">Updates and important information</p>
+          </div>
+        </div>
+
+        <div id="announcementList"></div>
+
+      </section>
+
+      <!-- AVAILABLE PRIZES -->
+      <section class="card">
+
+        <div class="section-heading">
+          <div class="heading-icon">◇</div>
+          <div>
+            <h3 class="section-title">Available Prizes</h3>
+            <p class="section-subtitle">Rewards and opportunities</p>
+          </div>
+        </div>
+
+        <div id="availablePrizes"></div>
+
+      </section>
+
+      <!-- ACHIEVEMENTS -->
+      <section class="card">
+
+        <div class="section-heading">
+          <div class="heading-icon">★</div>
+          <div>
+            <h3 class="section-title">My Achievements</h3>
+            <p class="section-subtitle">Your earned rewards and recognitions</p>
+          </div>
+        </div>
+
+        <div id="earnedPrizes"></div>
+
+      </section>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="footer-arabic" lang="ar" dir="rtl">
+        رِجَالُ الْفَجْر
+      </div>
+
+      <strong>RIJAL AL-FAJR</strong><br>
+      Fajr Consistency Initiative<br>
+      Supporting young people in building consistency in Fajr prayer.
+    </footer>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // SUPABASE CONFIGURATION
+    // ==========================================
+
+    const SUPABASE_URL =
+      "https://ntfuwhobzjwkruqwnhnv.supabase.co";
+
+    const SUPABASE_ANON_KEY =
+      "sb_publishable_ZJdGVRHdyFGljUN-UkTMvQ_c8jNu5h6";
+
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
     );
 
-    if (error) {
-      console.error("Participant photo error:", error);
-      return;
+    const loading = document.getElementById("loading");
+    const errorBox = document.getElementById("error");
+    const profileContent = document.getElementById("profileContent");
+
+    // ==========================================
+    // WELCOME ANIMATION
+    // ==========================================
+
+    window.addEventListener("load", () => {
+      const welcome = document.getElementById("welcomeScreen");
+
+      setTimeout(() => {
+        welcome.classList.add("hide");
+      }, 2600);
+    });
+
+    // ==========================================
+    // COMMON HELPERS
+    // ==========================================
+
+    function showError(message) {
+      loading.style.display = "none";
+      profileContent.style.display = "none";
+      errorBox.style.display = "block";
+
+      document.getElementById("errorMessage").textContent = message;
     }
 
-    if (!data || !data.success || !data.photo_url) {
-      console.error(
-        "Photo unavailable:",
-        data?.message || "No photo returned."
-      );
-      return;
+    function addText(parent, tag, text, className) {
+      const element = document.createElement(tag);
+
+      element.textContent = text ?? "";
+
+      if (className) {
+        element.className = className;
+      }
+
+      parent.appendChild(element);
+
+      return element;
     }
 
-    const image = document.createElement("img");
+    function formatDate(value) {
+      if (!value) return "Date unavailable";
 
-    image.src = data.photo_url;
-    image.alt = "Participant profile photo";
+      const date = new Date(value);
 
-    image.style.width = "100%";
-    image.style.height = "100%";
-    image.style.objectFit = "cover";
-    image.style.borderRadius = "50%";
+      if (Number.isNaN(date.getTime())) {
+        return "Date unavailable";
+      }
 
-    avatar.textContent = "";
-    avatar.appendChild(image);
-
-  } catch (error) {
-    console.error("Participant photo loading failed:", error);
-  }
-}
-
-
-  function renderProfile(data, token) {
-    const participant = data.participant;
-    const challenge = data.challenge || {};
-
-    document.getElementById("participantName").textContent =
-      participant.name || "Participant";
-
-    document.getElementById("membershipNumber").textContent =
-      participant.membership_number || "";
-
-    const initials = (participant.name || "R")
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map(word => word.charAt(0))
-      .join("")
-      .toUpperCase();
-
-    document.getElementById("avatar").textContent = initials || "R";
-    
-    loadParticipantPhoto(token);
-
-    const current = Number(challenge.current_streak || 0);
-    const longest = Number(challenge.longest_streak || 0);
-    const total = Number(challenge.total_verified_days || 0);
-    const target = Number(challenge.target_days || 40);
-
-    document.getElementById("currentStreak").textContent = current;
-    document.getElementById("longestStreak").textContent = longest;
-    document.getElementById("verifiedDays").textContent = total;
-    document.getElementById("targetDays").textContent = target;
-
-    const percentage = target > 0
-      ? Math.min(100, Math.round((current / target) * 100))
-      : 0;
-
-    document.getElementById("progressFill").style.width =
-      percentage + "%";
-
-    document.getElementById("progressText").textContent =
-      current + " of " + target + " consecutive days · " +
-      percentage + "% completed";
-
-    renderAttendance(data.attendance);
-    renderAnnouncements(data.announcements);
-
-    renderPrizes(
-      data.available_prizes,
-      "availablePrizes",
-      "No prizes currently available."
-    );
-
-    renderPrizes(
-      data.earned_prizes,
-      "earnedPrizes",
-      "Your achievements will appear here."
-    );
-
-    loading.style.display = "none";
-    profileContent.style.display = "block";
-  }
-
-  async function loadParticipantProfile() {
-    // The token is placed after # in the card URL.
-    // This keeps it out of the normal HTTP request URL.
-    const token = decodeURIComponent(
-      window.location.hash.substring(1)
-    ).trim();
-
-    if (!/^[0-9a-f]{64}$/.test(token)) {
-      showError("This card link is missing or invalid.");
-      return;
+      return date.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
     }
 
-    try {
-      const { data, error } = await db.rpc(
-        "get_raf_participant_profile",
-        { p_token: token }
-      );
+    // ==========================================
+    // ATTENDANCE
+    // ==========================================
 
-      if (error) {
-        console.error("Profile request failed:", error.message);
-        showError("Unable to load the profile. Please try again later.");
+    function renderAttendance(records) {
+      const container = document.getElementById("attendanceList");
+
+      container.replaceChildren();
+
+      if (!records || records.length === 0) {
+        addText(
+          container,
+          "p",
+          "No verified attendance records yet.",
+          "empty"
+        );
+
         return;
       }
 
-      if (!data || data.success !== true) {
-        showError("Invalid or expired card link.");
+      records.forEach(record => {
+        const row = document.createElement("div");
+
+        row.className = "record";
+
+        const left = document.createElement("span");
+
+        left.className = "record-date";
+        left.textContent = formatDate(record.date);
+
+        const right = document.createElement("span");
+
+        right.className = "verified-label";
+        right.textContent = "✓ VERIFIED";
+
+        row.append(left, right);
+
+        container.appendChild(row);
+      });
+    }
+
+    // ==========================================
+    // ANNOUNCEMENTS
+    // ==========================================
+
+    function renderAnnouncements(records) {
+      const container = document.getElementById("announcementList");
+
+      container.replaceChildren();
+
+      if (!records || records.length === 0) {
+        addText(
+          container,
+          "p",
+          "No new announcements.",
+          "empty"
+        );
+
         return;
       }
 
-      
+      records.forEach(item => {
+        const card = document.createElement("div");
 
-      
-    renderProfile(data, token);
+        card.className = "announcement";
 
-    } catch (err) {
-      console.error("Profile loading error:", err);
-      showError("Something went wrong. Please try again later.");
+        addText(
+          card,
+          "span",
+          item.type || "Update",
+          "tag"
+        );
+
+        addText(card, "h3", item.title || "Announcement");
+
+        addText(card, "p", item.message || "");
+
+        if (item.published_at) {
+          addText(
+            card,
+            "small",
+            formatDate(item.published_at),
+            "muted"
+          );
+        }
+
+        container.appendChild(card);
+      });
     }
-  }
 
-  loadParticipantProfile();
-</script>
+    // ==========================================
+    // PRIZES AND ACHIEVEMENTS
+    // ==========================================
+
+    function renderPrizes(records, containerId, emptyMessage) {
+      const container = document.getElementById(containerId);
+
+      container.replaceChildren();
+
+      if (!records || records.length === 0) {
+        addText(
+          container,
+          "p",
+          emptyMessage,
+          "empty"
+        );
+
+        return;
+      }
+
+      records.forEach(item => {
+        const card = document.createElement("div");
+
+        card.className = "announcement";
+
+        addText(
+          card,
+          "h3",
+          item.title || "Achievement"
+        );
+
+        if (item.description) {
+          addText(card, "p", item.description);
+        }
+
+        if (item.category) {
+          addText(
+            card,
+            "small",
+            item.category,
+            "muted"
+          );
+        }
+
+        if (item.awarded_at) {
+          addText(
+            card,
+            "small",
+            "Awarded: " + formatDate(item.awarded_at),
+            "muted"
+          );
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    // ==========================================
+    // PARTICIPANT PHOTO
+    // ==========================================
+
+    async function loadParticipantPhoto(token) {
+      const avatar = document.getElementById("avatar");
+
+      try {
+        const { data, error } = await db.functions.invoke(
+          "participant-photo",
+          {
+            body: {
+              token: token
+            }
+          }
+        );
+
+        if (error) {
+          console.error("Participant photo error:", error.message);
+          return;
+        }
+
+        if (!data || !data.success || !data.photo_url) {
+          console.error(
+            "Photo unavailable:",
+            data?.message || "No photo returned."
+          );
+
+          return;
+        }
+
+        const image = document.createElement("img");
+
+        image.src = data.photo_url;
+        image.alt = "Participant profile photo";
+        image.loading = "eager";
+
+        image.onerror = () => {
+          image.remove();
+        };
+
+        avatar.replaceChildren(image);
+
+      } catch (error) {
+        console.error("Participant photo loading failed:", error);
+      }
+    }
+
+    // ==========================================
+    // RENDER PARTICIPANT PROFILE
+    // ==========================================
+
+    function renderProfile(data, token) {
+      const participant = data.participant || {};
+      const challenge = data.challenge || {};
+
+      // Participant name
+      document.getElementById("participantName").textContent =
+        participant.name || "Participant";
+
+      // Membership number
+      document.getElementById("membershipNumber").textContent =
+        participant.membership_number || "";
+
+      // Initials fallback until photo loads
+      const initials = (participant.name || "R")
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(word => word.charAt(0))
+        .join("")
+        .toUpperCase();
+
+      document.getElementById("avatar").textContent =
+        initials || "R";
+
+      // Load registered photo
+      loadParticipantPhoto(token);
+
+      // Challenge information
+      const current = Number(challenge.current_streak || 0);
+      const longest = Number(challenge.longest_streak || 0);
+      const total = Number(challenge.total_verified_days || 0);
+      const target = Number(challenge.target_days || 40);
+
+      document.getElementById("currentStreak").textContent = current;
+      document.getElementById("longestStreak").textContent = longest;
+      document.getElementById("verifiedDays").textContent = total;
+      document.getElementById("targetDays").textContent = target;
+
+      // Progress is based on the current consecutive streak
+      const percentage = target > 0
+        ? Math.min(100, Math.round((current / target) * 100))
+        : 0;
+
+      document.getElementById("progressPercentage").textContent =
+        percentage + "%";
+
+      document.getElementById("progressText").textContent =
+        current + " of " + target +
+        " consecutive days · " +
+        percentage + "% completed";
+
+      // Animate progress after the profile becomes visible
+      document.getElementById("progressFill").style.width = "0%";
+
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          document.getElementById("progressFill").style.width =
+            percentage + "%";
+        }, 150);
+      });
+
+      // Other profile sections
+      renderAttendance(data.attendance);
+
+      renderAnnouncements(data.announcements);
+
+      renderPrizes(
+        data.available_prizes,
+        "availablePrizes",
+        "No prizes currently available."
+      );
+
+      renderPrizes(
+        data.earned_prizes,
+        "earnedPrizes",
+        "Your achievements will appear here."
+      );
+
+      // Show completed profile
+      loading.style.display = "none";
+      profileContent.style.display = "block";
+    }
+
+    // ==========================================
+    // LOAD PROFILE USING CARD TOKEN
+    // ==========================================
+
+    async function loadParticipantProfile() {
+
+      // Token is placed after # in the card URL.
+      // It is not sent as part of the normal page request.
+      const token = decodeURIComponent(
+        window.location.hash.substring(1)
+      ).trim();
+
+      if (!/^[0-9a-f]{64}$/.test(token)) {
+        showError("This card link is missing or invalid.");
+        return;
+      }
+
+      try {
+        const { data, error } = await db.rpc(
+          "get_raf_participant_profile",
+          {
+            p_token: token
+          }
+        );
+
+        if (error) {
+          console.error("Profile request failed:", error.message);
+
+          showError(
+            "Unable to load the profile. Please try again later."
+          );
+
+          return;
+        }
+
+        if (!data || data.success !== true) {
+          showError("Invalid or expired card link.");
+          return;
+        }
+
+        renderProfile(data, token);
+
+      } catch (err) {
+        console.error("Profile loading error:", err);
+
+        showError(
+          "Something went wrong. Please try again later."
+        );
+      }
+    }
+
+    // ==========================================
+    // START
+    // ==========================================
+
+    loadParticipantProfile();
+
+  </script>
 
 </body>
 </html>
