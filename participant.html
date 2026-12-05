@@ -485,8 +485,41 @@
       container.appendChild(card);
     });
   }
+  
+async function loadParticipantPhoto(token) {
+    const avatar = document.getElementById("avatar");
 
-  function renderProfile(data) {
+    try {
+        const { data, error } = await db.functions.invoke(
+            "participant-photo",
+            {
+                body: {
+                    token: token
+                }
+            }
+        );
+
+        if (error) {
+            throw error;
+        }
+
+        if (!data || !data.success || !data.photo_url) {
+            throw new Error("Participant photo unavailable.");
+        }
+
+        const image = document.createElement("img");
+        image.src = data.photo_url;
+        image.alt = "Participant profile photo";
+
+        avatar.textContent = "";
+        avatar.appendChild(image);
+
+    } catch (error) {
+        console.error("Participant photo loading failed:", error);
+    }
+}
+
+  function renderProfile(data, token) {
     const participant = data.participant;
     const challenge = data.challenge || {};
 
@@ -578,35 +611,6 @@
       }
 
       
-async function loadParticipantPhoto(token) {
-    const avatar = document.getElementById("avatar");
-
-    try {
-        const { data, error } = await db.functions.invoke(
-            "participant-photo",
-            {
-                body: { token }
-            }
-        );
-
-        if (error) throw error;
-
-        if (!data || !data.success || !data.photo_url) {
-            throw new Error("Participant photo unavailable.");
-        }
-
-        const image = document.createElement("img");
-        image.src = data.photo_url;
-        image.alt = "Participant profile photo";
-
-        avatar.textContent = "";
-        avatar.appendChild(image);
-
-    } catch (error) {
-        console.error("Participant photo loading failed:", error);
-        // Keep the participant's initials as a fallback.
-    }
-}
 
       
     renderProfile(data, token);
