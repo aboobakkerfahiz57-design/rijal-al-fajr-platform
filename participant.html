@@ -93,6 +93,13 @@
       font-weight: bold;
       margin: 0 auto 14px;
     }
+    .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
 
     .profile h2 {
       font-size: 22px;
@@ -498,6 +505,8 @@
       .toUpperCase();
 
     document.getElementById("avatar").textContent = initials || "R";
+    
+    loadParticipantPhoto(token);
 
     const current = Number(challenge.current_streak || 0);
     const longest = Number(challenge.longest_streak || 0);
@@ -568,7 +577,39 @@
         return;
       }
 
-      renderProfile(data);
+      
+async function loadParticipantPhoto(token) {
+    const avatar = document.getElementById("avatar");
+
+    try {
+        const { data, error } = await db.functions.invoke(
+            "participant-photo",
+            {
+                body: { token }
+            }
+        );
+
+        if (error) throw error;
+
+        if (!data || !data.success || !data.photo_url) {
+            throw new Error("Participant photo unavailable.");
+        }
+
+        const image = document.createElement("img");
+        image.src = data.photo_url;
+        image.alt = "Participant profile photo";
+
+        avatar.textContent = "";
+        avatar.appendChild(image);
+
+    } catch (error) {
+        console.error("Participant photo loading failed:", error);
+        // Keep the participant's initials as a fallback.
+    }
+}
+
+      
+    renderProfile(data, token);
 
     } catch (err) {
       console.error("Profile loading error:", err);
