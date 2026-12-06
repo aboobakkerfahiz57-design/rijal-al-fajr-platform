@@ -582,7 +582,7 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
         <div class="field"><label>Approved membership *</label><select id="awardMembership" required><option value="">Select membership</option></select></div>
         <div class="field full"><label>Notes</label><textarea id="awardNotes"></textarea></div>
       </div>
-     <button class="btn" id="awardPrizeButton" type="submit">Record Prize Award</button>
+     <button class="btn" id="awardPrizeButton" type="button">Record Prize Award</button>
       <div class="message" id="prizeAwardMessage"></div>
     </form>
     <div class="table-wrap">
@@ -3103,7 +3103,11 @@ window.showView = function(id) {
   function rafBindEvents() {
     rafEl("announcementForm")?.addEventListener("submit", rafSaveAnnouncement);
     rafEl("prizeForm")?.addEventListener("submit", rafSavePrize);
-    rafEl("awardPrizeForm")?.addEventListener("submit", rafSavePrizeAward);
+    rafEl("awardPrizeForm")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+});
+
+rafEl("awardPrizeButton")?.addEventListener("click", rafSavePrizeAward);
     rafEl("announcementSearch")?.addEventListener("input", rafRenderAnnouncements);
 
     rafEl("refreshAnnouncements")?.addEventListener("click", rafLoadAnnouncementsAndPrizes);
