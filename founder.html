@@ -487,53 +487,274 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
   </div>
 </section>
 
+
 <section class="view" id="challenges">
-  <div class="page-title"><div><h1>Challenge Progress</h1><p>Forty consecutive verified Fajr days.</p></div></div>
-  <div class="notice">A missed day resets the current streak to zero. Lifetime membership remains active.</div>
-  <div class="panel"><h3>40-Day Challenge</h3><p class="section-note">Challenge tracking will be activated with the attendance verification workflow.</p></div>
+  <div class="page-title">
+    <div>
+      <h1>Challenge Progress</h1>
+      <p>Monitor verified progress towards the 40-day Fajr challenge.</p>
+    </div>
+    <button class="btn btn-outline" id="refreshChallenges">↻ Refresh</button>
+  </div>
+  <div class="notice">Challenge streaks are calculated from verified attendance. Do not edit streak values manually.</div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Enrolled</span><div class="stat-number" id="challengeTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Active</span><div class="stat-number" id="challengeActive">—</div></div>
+    <div class="stat"><span class="stat-label">Completed</span><div class="stat-number" id="challengeCompleted">—</div></div>
+    <div class="stat"><span class="stat-label">Average Streak</span><div class="stat-number" id="challengeAverage">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Participant Challenge Records</h3>
+      <input class="search" id="challengeSearch" placeholder="Search participant or code...">
+    </div>
+    <div id="challengeMessage" class="section-note">Challenge records will load here.</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Participant</th><th>Membership</th><th>Masjid</th><th>Current streak</th><th>Longest streak</th><th>Verified days</th><th>Progress</th><th>Status</th></tr></thead>
+        <tbody id="challengeRows"><tr><td colspan="8" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
 </section>
 
 <section class="view" id="announcements">
-  <div class="page-title"><div><h1>Announcements & Prizes</h1><p>Manage initiative communications.</p></div></div>
-  <div class="notice">Database actions are not enabled in this version.</div>
-  <div class="panel"><h3>Announcement Management</h3><p class="section-note">Masjid-specific and global announcements, posters, prizes and award history.</p></div>
+  <div class="page-title">
+    <div><h1>Announcements & Prizes</h1><p>Publish initiative updates and manage participant rewards.</p></div>
+    <button class="btn btn-outline" id="refreshAnnouncements">↻ Refresh</button>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Create Announcement</h3><span>Founder publishing</span></div>
+    <form id="announcementForm">
+      <div class="form-grid">
+        <div class="field full"><label>Title *</label><input id="announcementTitle" required maxlength="180"></div>
+        <div class="field full"><label>Message *</label><textarea id="announcementMessage" required></textarea></div>
+        <div class="field"><label>Announcement type</label>
+          <select id="announcementType">
+            <option value="general">General</option><option value="event">Event</option><option value="challenge">Challenge</option><option value="prize">Prize</option><option value="urgent">Urgent</option>
+          </select>
+        </div>
+        <div class="field"><label>Audience</label>
+          <select id="announcementAudience">
+            <option value="global">All Masjids (Global)</option><option value="masjid">One Masjid</option>
+          </select>
+        </div>
+        <div class="field" id="announcementMasjidField"><label>Masjid</label><select id="announcementMasjid"><option value="">Select Masjid</option></select></div>
+        <div class="field"><label>Expiry date (optional)</label><input id="announcementExpiry" type="date"></div>
+      </div>
+      <button class="btn btn-gold" id="saveAnnouncementButton" type="submit">Save as Draft</button>
+      <div class="message" id="announcementFormMessage"></div>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Announcement Records</h3><input class="search" id="announcementSearch" placeholder="Search announcements..."></div>
+    <div id="announcementListMessage" class="section-note"></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Title</th><th>Audience</th><th>Type</th><th>Status</th><th>Published</th><th>Actions</th></tr></thead>
+      <tbody id="announcementRows"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody></table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Prize Inventory</h3></div>
+    <form id="prizeForm">
+      <div class="form-grid">
+        <div class="field"><label>Prize title *</label><input id="prizeTitle" required maxlength="150"></div>
+        <div class="field"><label>Category</label>
+          <select id="prizeCategory"><option value="certificate">Certificate</option><option value="gift">Gift</option><option value="book">Book</option><option value="cash">Cash</option><option value="other">Other</option></select>
+        </div>
+        <div class="field"><label>Quantity *</label><input id="prizeQuantity" type="number" min="1" step="1" value="1" required></div>
+        <div class="field"><label>Masjid scope</label><select id="prizeMasjid"><option value="">Global / Initiative-wide</option></select></div>
+        <div class="field full"><label>Description</label><textarea id="prizeDescription"></textarea></div>
+      </div>
+      <button class="btn btn-gold" id="savePrizeButton" type="submit">Add Prize</button>
+      <div class="message" id="prizeFormMessage"></div>
+    </form>
+    <div class="table-wrap">
+      <table><thead><tr><th>Prize</th><th>Category</th><th>Quantity</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="prizeRows"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Award a Prize</h3></div>
+    <form id="prizeAwardForm">
+      <div class="form-grid">
+        <div class="field"><label>Available prize *</label><select id="awardPrize" required><option value="">Select prize</option></select></div>
+        <div class="field"><label>Approved membership *</label><select id="awardMembership" required><option value="">Select membership</option></select></div>
+        <div class="field full"><label>Notes</label><textarea id="awardNotes"></textarea></div>
+      </div>
+      <button class="btn" id="awardPrizeButton" type="submit">Record Prize Award</button>
+      <div class="message" id="prizeAwardMessage"></div>
+    </form>
+    <div class="table-wrap">
+      <table><thead><tr><th>Prize</th><th>Participant</th><th>Membership</th><th>Awarded</th><th>Notes</th></tr></thead>
+      <tbody id="prizeAwardRows"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table>
+    </div>
+  </div>
 </section>
 
 <section class="view" id="sponsors">
-  <div class="page-title"><div><h1>Sponsorship Management</h1><p>Record support for the free initiative.</p></div></div>
-  <div class="notice">Database actions are not enabled in this version.</div>
-  <div class="panel"><h3>Sponsor Contributions</h3><p class="section-note">Sponsor details, cash contributions, donated NFC cards, receipts and contribution history. Public recognition only with consent.</p></div>
+  <div class="page-title">
+    <div><h1>Sponsorship Management</h1><p>Manage supporters and contributions to the free initiative.</p></div>
+    <button class="btn btn-outline" id="refreshSponsors">↻ Refresh</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Sponsors</span><div class="stat-number" id="sponsorTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Received Cash (₹)</span><div class="stat-number" id="sponsorCash">—</div></div>
+    <div class="stat"><span class="stat-label">Pledged</span><div class="stat-number" id="sponsorPledged">—</div></div>
+    <div class="stat"><span class="stat-label">Contributions</span><div class="stat-number" id="sponsorContributions">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Register Sponsor</h3></div>
+    <form id="sponsorForm">
+      <div class="form-grid">
+        <div class="field"><label>Sponsor / Organisation name *</label><input id="sponsorName" required maxlength="180"></div>
+        <div class="field"><label>Sponsor type</label><select id="sponsorType"><option value="individual">Individual</option><option value="business">Business</option><option value="organisation">Organisation</option></select></div>
+        <div class="field"><label>Contact person</label><input id="sponsorContact"></div>
+        <div class="field"><label>Phone</label><input id="sponsorPhone" type="tel"></div>
+        <div class="field"><label>Email</label><input id="sponsorEmail" type="email"></div>
+        <div class="field"><label>Address</label><input id="sponsorAddress"></div>
+        <div class="field full"><label>Notes</label><textarea id="sponsorNotes"></textarea></div>
+        <div class="field full"><label><input id="sponsorRecognition" type="checkbox" style="width:auto"> Sponsor permits public recognition</label></div>
+      </div>
+      <button class="btn btn-gold" id="saveSponsorButton" type="submit">Register Sponsor</button>
+      <div class="message" id="sponsorFormMessage"></div>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Record Contribution</h3></div>
+    <form id="contributionForm">
+      <div class="form-grid">
+        <div class="field"><label>Sponsor *</label><select id="contributionSponsor" required><option value="">Select sponsor</option></select></div>
+        <div class="field"><label>Contribution type *</label><select id="contributionType"><option value="cash">Cash</option><option value="nfc_cards">NFC Cards</option><option value="printing">Printing</option><option value="equipment">Equipment</option><option value="other_in_kind">Other in-kind</option></select></div>
+        <div class="field"><label>Amount (₹)</label><input id="contributionAmount" type="number" min="0" step="0.01"></div>
+        <div class="field"><label>Quantity (if applicable)</label><input id="contributionQuantity" type="number" min="1" step="1"></div>
+        <div class="field"><label>Contribution date *</label><input id="contributionDate" type="date" required></div>
+        <div class="field"><label>Payment method</label><input id="contributionPaymentMethod" placeholder="UPI, bank transfer, etc."></div>
+        <div class="field"><label>Reference number</label><input id="contributionReference"></div>
+        <div class="field"><label>Status</label><select id="contributionStatus"><option value="pledged">Pledged</option><option value="received">Received</option><option value="cancelled">Cancelled</option></select></div>
+        <div class="field full"><label>Description</label><textarea id="contributionDescription"></textarea></div>
+      </div>
+      <button class="btn" id="saveContributionButton" type="submit">Record Contribution</button>
+      <div class="message" id="contributionFormMessage"></div>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Sponsor Directory</h3><input class="search" id="sponsorSearch" placeholder="Search sponsors..."></div>
+    <div class="table-wrap"><table><thead><tr><th>Sponsor</th><th>Type</th><th>Contact</th><th>Phone</th><th>Public recognition</th></tr></thead>
+    <tbody id="sponsorRows"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Contribution History</h3></div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Sponsor</th><th>Type</th><th>Amount</th><th>Quantity</th><th>Status</th></tr></thead>
+    <tbody id="contributionRows"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody></table></div>
+  </div>
 </section>
 
 <section class="view" id="expenses">
-  <div class="page-title"><div><h1>Expenses</h1><p>Transparent programme expenditure.</p></div></div>
-  <div class="notice">Database actions are not enabled in this version.</div>
-  <div class="panel"><h3>Expense Management</h3><p class="section-note">Expense category, description, amount, date, receipt and review status.</p></div>
+  <div class="page-title">
+    <div><h1>Expense Management</h1><p>Record and review initiative expenditure.</p></div>
+    <button class="btn btn-outline" id="refreshExpenses">↻ Refresh</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Total Records</span><div class="stat-number" id="expenseTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Recorded (₹)</span><div class="stat-number" id="expenseRecorded">—</div></div>
+    <div class="stat"><span class="stat-label">Reviewed (₹)</span><div class="stat-number" id="expenseReviewed">—</div></div>
+    <div class="stat"><span class="stat-label">Pending Review</span><div class="stat-number" id="expensePending">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Record New Expense</h3></div>
+    <form id="expenseForm">
+      <div class="form-grid">
+        <div class="field"><label>Category *</label><select id="expenseCategory"><option value="nfc_cards">NFC Cards</option><option value="printing">Printing</option><option value="events">Events</option><option value="prizes">Prizes</option><option value="travel">Travel</option><option value="technology">Technology</option><option value="other">Other</option></select></div>
+        <div class="field"><label>Amount (₹) *</label><input id="expenseAmount" type="number" min="0.01" step="0.01" required></div>
+        <div class="field"><label>Date *</label><input id="expenseDate" type="date" required></div>
+        <div class="field"><label>Masjid (optional)</label><select id="expenseMasjid"><option value="">Initiative-wide</option></select></div>
+        <div class="field"><label>Payment reference</label><input id="expenseReference"></div>
+        <div class="field full"><label>Description *</label><textarea id="expenseDescription" required></textarea></div>
+      </div>
+      <button class="btn btn-gold" id="saveExpenseButton" type="submit">Record Expense</button>
+      <div class="message" id="expenseFormMessage"></div>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Expense Ledger</h3><input class="search" id="expenseSearch" placeholder="Search expenses..."></div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Masjid</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody id="expenseRows"><tr><td colspan="7" class="empty">Loading...</td></tr></tbody></table></div>
+  </div>
 </section>
 
 <section class="view" id="staff">
-  <div class="page-title"><div><h1>Staff Management</h1><p>Manage authorised masjid staff.</p></div></div>
-  <div class="panel"><h3>Staff Roles</h3><table><thead><tr><th>Role</th><th>Access</th><th>Permission</th></tr></thead><tbody><tr><td>Founder</td><td>Platform-wide</td><td>Founder administration</td></tr><tr><td>Masjid President</td><td>Assigned masjid</td><td>Masjid management</td></tr><tr><td>Imam</td><td>Assigned masjid</td><td>Attendance verification</td></tr><tr><td>Volunteer</td><td>Assigned masjid</td><td>Limited assigned tasks</td></tr></tbody></table></div>
+  <div class="page-title">
+    <div><h1>Staff Management</h1><p>Review authorised staff across approved Masjids.</p></div>
+    <button class="btn btn-outline" id="refreshStaff">↻ Refresh</button>
+  </div>
+  <div class="notice">Staff invitations are handled by the secure manage-masjid-staff Edge Function. This page will display staff records and invitation controls only after the function integration is verified.</div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Total Staff</span><div class="stat-number" id="staffTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Presidents</span><div class="stat-number" id="staffPresidents">—</div></div>
+    <div class="stat"><span class="stat-label">Imams</span><div class="stat-number" id="staffImams">—</div></div>
+    <div class="stat"><span class="stat-label">Volunteers</span><div class="stat-number" id="staffVolunteers">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Authorised Masjid Staff</h3><input class="search" id="staffSearch" placeholder="Search staff or Masjid..."></div>
+    <div id="staffMessage" class="section-note">Staff records will load here.</div>
+    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Masjid</th><th>Role</th><th>Active</th><th>Joined</th></tr></thead>
+    <tbody id="staffRows"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody></table></div>
+  </div>
 </section>
 
 <section class="view" id="reports">
-  <div class="page-title"><div><h1>Reports</h1><p>Regional and masjid-wise activity.</p></div></div>
-  <div class="notice">Live reports will be activated as the remaining operational modules are connected.</div>
-  <div class="panel"><h3>Reporting Centre</h3><p class="section-note">Masjid coverage, participant registrations, attendance, challenge completion, card distribution, sponsorship and expense reports.</p></div>
+  <div class="page-title">
+    <div><h1>Reports Centre</h1><p>Regional membership, attendance and financial overview.</p></div>
+    <button class="btn btn-outline" id="refreshReports">↻ Refresh Reports</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Approved Masjids</span><div class="stat-number" id="reportMasjids">—</div></div>
+    <div class="stat"><span class="stat-label">Memberships</span><div class="stat-number" id="reportMembers">—</div></div>
+    <div class="stat"><span class="stat-label">Verified Attendance</span><div class="stat-number" id="reportAttendance">—</div></div>
+    <div class="stat"><span class="stat-label">Completed Challenges</span><div class="stat-number" id="reportChallenges">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Financial Summary</h3></div>
+    <div class="stats">
+      <div class="stat"><span class="stat-label">Received Cash (₹)</span><div class="stat-number" id="reportCash">—</div></div>
+      <div class="stat"><span class="stat-label">Reviewed Expenses (₹)</span><div class="stat-number" id="reportExpenses">—</div></div>
+      <div class="stat"><span class="stat-label">Net Cash Balance (₹)</span><div class="stat-number" id="reportBalance">—</div></div>
+      <div class="stat"><span class="stat-label">NFC Cards</span><div class="stat-number" id="reportCards">—</div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Masjid-wise Membership Summary</h3></div>
+    <div class="table-wrap"><table><thead><tr><th>Masjid</th><th>Approved Members</th><th>Pending Members</th><th>Verified Attendance</th><th>Completed Challenges</th></tr></thead>
+    <tbody id="reportMasjidRows"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table></div>
+  </div>
+  <div class="panel">
+    <button class="btn btn-outline" id="exportReportCsv">Export Membership Summary CSV</button>
+    <div class="section-note" id="reportMessage">Reports are generated from current database records.</div>
+  </div>
 </section>
 
 <section class="view" id="settings">
-  <div class="page-title"><div><h1>Platform Settings</h1><p>Initiative configuration.</p></div></div>
-  <div class="panel"><h3>RIJAL AL-FAJR Configuration</h3><div class="form-grid">
-    <div class="field"><label>Initiative</label><input value="RIJAL AL-FAJR" readonly></div>
-    <div class="field"><label>Region</label><input value="Dakshina Kannada" readonly></div>
-    <div class="field"><label>Minimum age</label><input value="8 years" readonly></div>
-    <div class="field"><label>Maximum age</label><input value="15 years" readonly></div>
-    <div class="field"><label>Attendance opens</label><input value="04:00 AM IST" readonly></div>
-    <div class="field"><label>Attendance closes</label><input value="06:00 AM IST" readonly></div>
-    <div class="field"><label>Contact email</label><input value="rijalalfajrdk@gmail.com" readonly></div>
-    <div class="field"><label>Backend</label><input value="Supabase" readonly></div>
-  </div></div>
+  <div class="page-title"><div><h1>Platform Settings</h1><p>Read-only initiative configuration and system status.</p></div></div>
+  <div class="notice">Core programme rules are protected settings. Changing security rules or attendance logic requires a deliberate database migration.</div>
+  <div class="panel">
+    <h3>RIJAL AL-FAJR Configuration</h3>
+    <div class="form-grid">
+      <div class="field"><label>Initiative</label><input value="RIJAL AL-FAJR" readonly></div>
+      <div class="field"><label>Region</label><input value="Dakshina Kannada" readonly></div>
+      <div class="field"><label>Minimum participant age</label><input value="8 years" readonly></div>
+      <div class="field"><label>Maximum participant age</label><input value="15 years" readonly></div>
+      <div class="field"><label>Challenge duration</label><input value="40 consecutive verified days" readonly></div>
+      <div class="field"><label>Attendance window</label><input value="04:00 AM – 06:00 AM IST" readonly></div>
+      <div class="field"><label>Official contact</label><input value="rijalalfajrdk@gmail.com" readonly></div>
+      <div class="field"><label>Backend</label><input value="Supabase" readonly></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Security Status</h3>
+    <p class="section-note">Founder authentication is required. Financial, sponsor, announcement, prize and stock records are protected by Founder RLS policies. TRUNCATE has been revoked from authenticated users on the eight operational tables.</p>
+    <p class="section-note">Participant profiles are read-only. Attendance must be recorded and verified by authorised staff. The participant profile token is separate from the NFC attendance credential.</p>
+  </div>
 </section>
 
 </div>
