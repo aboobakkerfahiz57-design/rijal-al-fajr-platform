@@ -2236,6 +2236,259 @@ window.generateParticipantProfileLink = async function(membershipId, cardId) {
     }
 };
 
+/* ==========================================
+   RIJAL AL-FAJR — CHALLENGE PROGRESS MODULE
+   Founder-only dashboard integration
+   ========================================== */
+
+let challengeRecords = [];
+let isLoadingChallenges = false;
+
+async function loadChallengeProgress() {
+  if (!founderUser || isLoadingChallenges) return;
+
+  isLoadingChallenges = true;
+
+  $("challengeMessage").textContent = "Loading challenge records...";
+  $("challengeRows").innerHTML =
+    '<tr><td colspan="8" class="empty">Loading challenge records...</td></tr>';
+
+  try {
+    const { data: challenges, error } = await db
+      .from("challenge_enrollments")
+      .select(`
+        id,
+        membership_id,
+        masjid_id,
+        start_date,
+        target_days,
+        current_streak,
+        longest_streak,
+        total_verified_days,
+        last_verified_date,
+        challenge_status,
+        completed_at,
+        created_at
+      `)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const rows = challenges || [];
+
+    const membershipIds = [
+      ...new Set(rows.map(x => x.membership_id).filter(Boolean))
+    ];
+
+    const masjidIds = [
+      ...new Set(rows.map(x => x.masjid_id).filter(Boolean))
+    ];
+
+    const { data: memberships, error: membershipError } =
+      membershipIds.length
+        ? await db.from("memberships")
+            .select("id,membership_code,participant_id,masjid_id")
+            .in("id", membershipIds)
+        : { data: [], error: null };
+
+    if (membershipError) throw membershipError;
+
+    const participantIds = [
+      ...new Set((memberships || [])
+        .map(x => x.participant_id)
+        .filter(Boolean))
+    ];
+
+    const { data: participants, error: participantError } =
+      participantIds.length
+        ? await db.from("participants")
+            .select("id,full_name")
+            .in("id", participantIds)
+        : { data: [], error: null };
+
+    if (participantError) throw participantError;
+
+    const { data: masjids, error: masjidError } =
+      masjidIds.length
+        ? await db.from("masjids")
+            .select("id,masjid_name")
+            .in("id", masjidIds)
+        : { data: [], error: null };
+
+    if (masjidError) throw masjidError;
+
+    const membershipMap = Object.fromEntries(
+      (memberships || []).map(x => [x.id, x])
+    );
+
+    const participantMap = Object.fromEntries(
+      (participants || []).map(x => [x.id, x])
+    );
+
+    const masjidMap = Object.fromEntries(
+      (masjids || []).map(x => [x.id, x])
+    );
+
+    challengeRecords = rows.map(challenge => {
+      const membership = membershipMap[challenge.membership_id] || {};
+      const participant = participantMap[membership.participant_id] || {};
+      const masjid = masjidMap[challenge.masjid_id] || {};
+
+      return {
+        ...challenge,
+        membership,
+        participant,
+        masjid
+      };
+    });
+
+    renderChallengeProgress();
+
+    $("challengeMessage").textContent =
+      challengeRecords.length +
+      " challenge record(s) loaded successfully.";
+
+  } catch (error) {
+    console.error("Challenge progress loading error:", error);
+
+    $("challengeMessage").textContent =
+      "Could not load challenge records: " + error.message;
+
+    $("challengeRows").innerHTML =
+      '<tr><td colspan="8" class="empty">Unable to load challenge records. Check the error and Supabase permissions.</td></tr>';
+
+    $("challengeTotal").textContent = "—";
+    $("challengeActive").textContent = "—";
+    $("challengeCompleted").textContent = "—";
+    $("challengeAverage").textContent = "—";
+
+  } finally {
+    isLoadingChallenges = false;
+  }
+}
+
+function renderChallengeProgress() {
+  const total = challengeRecords.length;
+
+  const active = challengeRecords.filter(
+    x => x.challenge_status === "active"
+  ).length;
+
+  const completed = challengeRecords.filter(
+    x => x.challenge_status === "completed"
+  ).length;
+
+  const average = total
+    ? (
+        challengeRecords.reduce(
+          (sum, x) => sum + Number(x.current_streak || 0),
+          0
+        ) / total
+      ).toFixed(1)
+    : "0";
+
+  $("challengeTotal").textContent = total;
+  $("challengeActive").textContent = active;
+  $("challengeCompleted").textContent = completed;
+  $("challengeAverage").textContent = average + " days";
+
+  const query = $("challengeSearch").value.trim().toLowerCase();
+
+  const filtered = challengeRecords.filter(x => {
+    return [
+      x.participant.full_name,
+      x.membership.membership_code,
+      x.masjid.masjid_name,
+      x.challenge_status
+    ].join(" ").toLowerCase().includes(query);
+  });
+
+  if (!filtered.length) {
+    $("challengeRows").innerHTML =
+      `<tr><td colspan="8" class="empty">${
+        total
+          ? "No matching challenge records."
+          : "No challenge enrolments found yet."
+      }</td></tr>`;
+    return;
+  }
+
+  $("challengeRows").innerHTML = filtered.map(x => {
+    const target = Number(x.target_days || 40);
+    const streak = Number(x.current_streak || 0);
+    const longest = Number(x.longest_streak || 0);
+    const verified = Number(x.total_verified_days || 0);
+
+    const progress = x.challenge_status === "completed"
+      ? 100
+      : Math.min(100, Math.round((streak / target) * 100));
+
+    const statusClass = {
+      active: "gold",
+      completed: "green",
+      withdrawn: "grey"
+    }[x.challenge_status] || "grey";
+
+    return `
+      <tr>
+        <td><strong>${escapeHTML(
+          x.participant.full_name || "Unknown participant"
+        )}</strong></td>
+
+        <td>${escapeHTML(
+          x.membership.membership_code || "—"
+        )}</td>
+
+        <td>${escapeHTML(
+          x.masjid.masjid_name || "—"
+        )}</td>
+
+        <td><strong>${streak} / ${target}</strong></td>
+
+        <td>${longest} days</td>
+
+        <td>${verified}</td>
+
+        <td>
+          <div style="min-width:100px">
+            <div style="background:#e8e8e0;border-radius:20px;height:8px;overflow:hidden">
+              <div style="width:${progress}%;background:#b88b36;height:8px;border-radius:20px"></div>
+            </div>
+            <small>${progress}%</small>
+          </div>
+        </td>
+
+        <td>
+          <span class="status ${statusClass}">
+            ${escapeHTML(x.challenge_status)}
+          </span>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+$("refreshChallenges").addEventListener(
+  "click",
+  loadChallengeProgress
+);
+
+$("challengeSearch").addEventListener(
+  "input",
+  renderChallengeProgress
+);
+
+/* Load challenge records when the Founder opens this section. */
+const showViewBeforeChallenge = window.showView;
+
+window.showView = function(id) {
+  showViewBeforeChallenge(id);
+
+  if (id === "challenges") {
+    loadChallengeProgress();
+  }
+};
+
 </script>
 </body>
 </html>
