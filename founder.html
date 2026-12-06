@@ -6,7 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#073d30">
 <title>Founder Control Centre | RIJAL AL-FAJR</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+
+
+
+</script>
 <style>
 :root{--g:#073d30;--g2:#105640;--gold:#c9a653;--ink:#19382d;--muted:#7b8980;--line:#e8ebe5;--red:#b94c4c}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -100,6 +104,15 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
 .form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}
 .panel{padding:14px;overflow-x:auto}.top-actions{gap:6px}.logout-btn{padding:8px}
 }
+
+/* Certificate Management */
+.certificate-preview{background:#fffdf7;border:1px solid #e7dfc9;border-radius:8px;padding:22px;text-align:center}
+.certificate-preview h2{font-family:Georgia,serif;color:var(--g);letter-spacing:2px;margin:8px 0}
+.certificate-preview .cert-subtitle{color:#9b7937;font-size:10px;letter-spacing:2px}
+.cert-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cert-signature{max-width:190px;max-height:75px;object-fit:contain}
+.cert-issued{white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -133,6 +146,7 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
     <button data-view="cards"><span class="nav-icon">▣</span>NFC Card Management</button>
     <button data-view="attendance"><span class="nav-icon">◷</span>Attendance</button>
     <button data-view="challenges"><span class="nav-icon">✦</span>Challenge Progress</button>
+     <button data-view="certificates"><span class="nav-icon">✧</span>Certificate Management</button>
     <button data-view="announcements"><span class="nav-icon">▧</span>Announcements & Prizes</button>
   </nav>
   <div class="sidebar-label">OPERATIONS</div>
@@ -518,6 +532,31 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
   </div>
 </section>
 
+
+<section class="view" id="certificates">
+  <div class="page-title">
+    <div><h1>Certificate Management</h1><p>Issue the fixed Men of Fajr certificate after Supabase verifies the 40-day challenge.</p></div>
+    <button class="btn btn-outline" id="refreshCertificates">↻ Refresh</button>
+  </div>
+  <div class="notice">Certificate eligibility and duplicate protection are enforced by the Supabase RPC <strong>issue_raf_40_day_certificate</strong>. This dashboard does not manually edit streaks or override eligibility. Only the permanent founder handwritten signature is embedded in the certificate.</div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Challenge Records</span><div class="stat-number" id="certChallengeTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Potentially Eligible</span><div class="stat-number" id="certEligibleTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Certificates Issued</span><div class="stat-number" id="certIssuedTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Pending Issue</span><div class="stat-number" id="certPendingTotal">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Challenge Certificate Eligibility</h3><input class="search" id="certificateSearch" placeholder="Search participant or membership..."></div>
+    <p class="section-note" id="certificateMessage">Challenge and certificate records will load here.</p>
+    <div class="table-wrap"><table><thead><tr><th>Participant</th><th>Membership</th><th>Masjid</th><th>Current streak</th><th>Verified days</th><th>Challenge status</th><th>Certificate</th></tr></thead><tbody id="certificateChallengeRows"><tr><td colspan="7" class="empty">Open this section to load records.</td></tr></tbody></table></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Issued Certificates</h3><span>Original issue records are retained</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Certificate number</th><th>Participant</th><th>Membership</th><th>Issue date</th><th>Action</th></tr></thead><tbody id="certificateIssuedRows"><tr><td colspan="5" class="empty">Loading certificates...</td></tr></tbody></table></div>
+    <div class="message" id="certificateActionMessage"></div>
+  </div>
+</section>
+
 <section class="view" id="announcements">
   <div class="page-title">
     <div><h1>Announcements & Prizes</h1><p>Publish initiative updates and manage participant rewards.</p></div>
@@ -773,7 +812,7 @@ let isLoadingMasjids=false,isLoadingMembers=false;
 
 const titles={
 overview:"Founder Overview",mosques:"Masjid Management",members:"Membership Management",
-cards:"NFC Card Management",attendance:"Fajr Attendance",challenges:"Challenge Progress",
+cards:"NFC Card Management",attendance:"Fajr Attendance",challenges:"Challenge Progress",certificates:"Certificate Management",
 announcements:"Announcements & Prizes",sponsors:"Sponsorship Management",
 expenses:"Expenses",staff:"Staff Management",reports:"Reports",settings:"Platform Settings"
 };
@@ -3141,6 +3180,219 @@ rafEl("awardPrizeButton")?.addEventListener("click", rafSavePrizeAward);
 })();
 
 
+
+
+/* =========================================================
+   RIJAL AL-FAJR — CERTIFICATE MANAGEMENT
+   Uses the existing founder session and the Supabase RPC.
+   Eligibility and duplicate protection remain server-side.
+   ========================================================= */
+(() => {
+  "use strict";
+
+  const certEl = (id) => document.getElementById(id);
+  let certRows = [];
+  let certChallenges = [];
+  let certBusy = false;
+
+  const certEscape = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  const certFirst = (obj, keys, fallback = "—") => {
+    for (const key of keys) {
+      const value = obj && obj[key];
+      if (value !== undefined && value !== null && value !== "") return value;
+    }
+    return fallback;
+  };
+
+  const certDate = (value) => {
+    if (!value) return "—";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
+  };
+
+  function certFounderReady() {
+    return !!(typeof founderUser !== "undefined" && founderUser && typeof db !== "undefined");
+  }
+
+  function certIsPotentiallyEligible(challenge) {
+    // This is display guidance only. The RPC is the final eligibility authority.
+    return challenge.challenge_status === "completed" &&
+      Number(challenge.target_days || 0) >= 40 &&
+      Number(challenge.current_streak || 0) >= 40 &&
+      Number(challenge.total_verified_days || 0) >= 40;
+  }
+
+  function certFindIssued(membershipId) {
+    return certRows.find(row => String(certFirst(row, ["membership_id", "membershipId"], "")) === String(membershipId));
+  }
+
+  function certRenderChallengeRows() {
+    const q = (certEl("certificateSearch")?.value || "").trim().toLowerCase();
+    const filtered = certChallenges.filter(x => [
+      x.participant?.full_name, x.membership?.membership_code, x.masjid?.masjid_name, x.challenge_status
+    ].join(" ").toLowerCase().includes(q));
+
+    if (!filtered.length) {
+      certEl("certificateChallengeRows").innerHTML = `<tr><td colspan="7" class="empty">${certChallenges.length ? "No matching records." : "No challenge records found."}</td></tr>`;
+      return;
+    }
+
+    certEl("certificateChallengeRows").innerHTML = filtered.map(challenge => {
+      const issued = certFindIssued(challenge.membership_id);
+      const eligible = certIsPotentiallyEligible(challenge);
+      const action = issued
+        ? `<button class="btn btn-outline" data-cert-action="print" data-membership="${certEscape(challenge.membership_id)}">View / Print</button>`
+        : eligible
+          ? `<button class="btn btn-gold" data-cert-action="issue" data-membership="${certEscape(challenge.membership_id)}">Issue Certificate</button>`
+          : `<span class="status grey">Not eligible yet</span>`;
+      return `<tr>
+        <td><strong>${certEscape(challenge.participant?.full_name || "Unknown participant")}</strong></td>
+        <td>${certEscape(challenge.membership?.membership_code || "—")}</td>
+        <td>${certEscape(challenge.masjid?.masjid_name || "—")}</td>
+        <td>${Number(challenge.current_streak || 0)} / ${Number(challenge.target_days || 40)}</td>
+        <td>${Number(challenge.total_verified_days || 0)}</td>
+        <td>${certEscape(challenge.challenge_status || "unknown")}</td>
+        <td>${action}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  function certRenderIssuedRows() {
+    const body = certEl("certificateIssuedRows");
+    if (!certRows.length) {
+      body.innerHTML = '<tr><td colspan="5" class="empty">No certificates have been issued yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = certRows.map(row => {
+      const membershipId = certFirst(row, ["membership_id", "membershipId"], "");
+      const challenge = certChallenges.find(x => String(x.membership_id) === String(membershipId));
+      const membershipCode = challenge?.membership?.membership_code || certFirst(row, ["membership_code"], "—");
+      const participantName = challenge?.participant?.full_name || certFirst(row, ["participant_name", "full_name"], "Participant");
+      const number = certFirst(row, ["certificate_number", "certificate_no", "cert_number", "serial_number", "number"], "Issued");
+      const issuedAt = certFirst(row, ["issued_at", "issue_date", "created_at"], null);
+      return `<tr><td><strong>${certEscape(number)}</strong></td><td>${certEscape(participantName)}</td><td>${certEscape(membershipCode)}</td><td>${certEscape(certDate(issuedAt))}</td><td><button class="btn btn-outline" data-cert-action="print" data-membership="${certEscape(membershipId)}">View / Print</button></td></tr>`;
+    }).join("");
+  }
+
+  async function certLoad() {
+    if (!certFounderReady() || certBusy) return;
+    certBusy = true;
+    certEl("certificateMessage").textContent = "Loading challenge and certificate records...";
+    certEl("certificateChallengeRows").innerHTML = '<tr><td colspan="7" class="empty">Loading...</td></tr>';
+    try {
+      if (typeof loadChallengeProgress === "function") await loadChallengeProgress();
+      certChallenges = Array.isArray(challengeRecords) ? challengeRecords.slice() : [];
+
+      const { data, error } = await db.from("raf_certificates").select("*");
+      if (error) throw error;
+      certRows = data || [];
+
+      const potential = certChallenges.filter(certIsPotentiallyEligible).length;
+      const issuedMemberships = new Set(certRows.map(x => String(certFirst(x, ["membership_id", "membershipId"], ""))));
+      const issuedChallenges = certChallenges.filter(x => issuedMemberships.has(String(x.membership_id))).length;
+      certEl("certChallengeTotal").textContent = certChallenges.length;
+      certEl("certEligibleTotal").textContent = potential;
+      certEl("certIssuedTotal").textContent = certRows.length;
+      certEl("certPendingTotal").textContent = Math.max(0, potential - issuedChallenges);
+      certRenderChallengeRows();
+      certRenderIssuedRows();
+      certEl("certificateMessage").textContent = `${certChallenges.length} challenge record(s) and ${certRows.length} certificate record(s) loaded. Eligibility is confirmed by Supabase when issuing.`;
+    } catch (error) {
+      console.error("Certificate Management load failed:", error);
+      certEl("certificateMessage").textContent = "Could not load certificate records: " + (error.message || error);
+      certEl("certificateChallengeRows").innerHTML = '<tr><td colspan="7" class="empty">Unable to load records. Check raf_certificates table access and founder RLS policies.</td></tr>';
+      certEl("certificateIssuedRows").innerHTML = '<tr><td colspan="5" class="empty">Unable to load certificates.</td></tr>';
+    } finally {
+      certBusy = false;
+    }
+  }
+
+  function certPrint(challenge, certificate) {
+    const popup = window.open("", "_blank", "width=1100,height=800");
+    if (!popup) {
+      alert("Please allow pop-ups to view and print the certificate.");
+      return;
+    }
+    const participant = challenge?.participant?.full_name || certFirst(certificate, ["participant_name", "full_name"], "Participant");
+    const membershipCode = challenge?.membership?.membership_code || certFirst(certificate, ["membership_code"], "—");
+    const certificateNumber = certFirst(certificate, ["certificate_number", "certificate_no", "cert_number", "serial_number", "number"], "—");
+    const issueDate = certDate(certFirst(certificate, ["issued_at", "issue_date", "created_at"], null));
+    const masjid = challenge?.masjid?.masjid_name || certFirst(certificate, ["masjid_name"], "");
+    const logoUrl = new URL("Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png", window.location.href).href;
+    const signatureUrl = new URL("founder-signature.png", window.location.href).href;
+    popup.document.open();
+    popup.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Men of Fajr Certificate</title><style>
+      *{box-sizing:border-box}body{margin:0;padding:24px;background:#eef1eb;font-family:Arial,sans-serif;color:#203c30}.sheet{width:100%;max-width:1120px;min-height:760px;margin:0 auto;background:#fffdf7;border:12px solid #0b4938;outline:2px solid #c9a653;outline-offset:-22px;padding:58px 70px;text-align:center;position:relative}.logo{width:76px;height:76px;object-fit:contain;margin:0 auto 12px}.brand{font-family:Georgia,serif;font-size:15px;letter-spacing:3px;color:#0b4938}.eyebrow{font-size:11px;letter-spacing:4px;color:#a17e36;margin-top:30px}.title{font-family:Georgia,serif;font-size:43px;letter-spacing:3px;color:#0b4938;margin:12px 0}.rule{width:150px;height:2px;background:#c9a653;margin:18px auto 28px}.intro{font-size:15px;color:#6d786f}.name{font-family:Georgia,serif;font-size:38px;color:#173e30;margin:18px 0 14px;border-bottom:1px solid #c9a653;display:inline-block;min-width:440px;padding:0 18px 12px}.bodycopy{font-size:16px;line-height:1.8;max-width:730px;margin:0 auto;color:#536258}.bodycopy strong{color:#0b4938}.meta{display:flex;justify-content:space-between;gap:24px;margin-top:50px;text-align:left;font-size:11px;color:#6a756d}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:80px;margin-top:35px;align-items:end}.sign{min-height:125px;display:flex;flex-direction:column;justify-content:end;align-items:center}.signature{height:62px;max-width:210px;object-fit:contain}.signline{width:230px;border-top:1px solid #839087;margin-top:8px;padding-top:8px;font-size:11px;color:#344a3d}.signline strong{display:block;font-size:12px;margin-bottom:4px}.footer{margin-top:32px;font-size:9px;letter-spacing:2px;color:#a17e36}.printbar{max-width:1120px;margin:14px auto;text-align:right}.printbar button{background:#0b4938;color:#fff;border:0;padding:12px 20px;border-radius:5px;cursor:pointer}@media print{body{background:#fff;padding:0}.sheet{max-width:none;width:100%;min-height:190mm;margin:0;border-width:10px;padding:42px 55px;break-inside:avoid}.printbar{display:none}@page{size:A4 landscape;margin:8mm}}
+      </style></head><body><div class="printbar"><button onclick="window.print()">Print certificate</button></div><main class="sheet"><img class="logo" src="${logoUrl}" alt="RIJAL AL-FAJR logo"><div class="brand">RIJAL AL-FAJR</div><div class="eyebrow">40-DAY FAJR CONSISTENCY CHALLENGE</div><h1 class="title">MEN OF FAJR</h1><div class="rule"></div><p class="intro">This certificate is proudly presented to</p><div class="name">${certEscape(participant)}</div><p class="bodycopy">In recognition of successfully completing <strong>40 consecutive verified days</strong> of attending Fajr prayer in congregation. May this consistency strengthen faith, discipline and lifelong commitment to prayer.</p><div class="meta"><span>Certificate No: <strong>${certEscape(certificateNumber)}</strong></span><span>Issue Date: <strong>${certEscape(issueDate)}</strong></span><span>Membership: <strong>${certEscape(membershipCode)}</strong></span></div><div class="signatures"><div class="sign"><img class="signature" src="${signatureUrl}" alt="Founder handwritten signature"><div class="signline"><strong>Aboobakker Fahiz</strong>Founder &amp; Initiative Coordinator<br>RIJAL AL-FAJR</div></div><div class="sign"><div style="height:62px"></div><div class="signline"><strong>${certEscape(masjid || "Masjid Representative")}</strong>Masjid Representative<br>Manual signature</div></div></div><div class="footer">DAKSHINA KANNADA · FAJR CONSISTENCY INITIATIVE</div></main></body></html>`);
+    popup.document.close();
+  }
+
+  async function certIssue(membershipId) {
+    if (!certFounderReady() || !membershipId) return;
+    const challenge = certChallenges.find(x => String(x.membership_id) === String(membershipId));
+    if (!challenge) { alert("Challenge record not found. Refresh and try again."); return; }
+    const button = certEl("certificateChallengeRows").querySelector(`button[data-cert-action="issue"][data-membership="${CSS.escape(String(membershipId))}"]`);
+    if (button) { button.disabled = true; button.textContent = "Verifying..."; }
+    try {
+      const { data, error } = await db.rpc("issue_raf_40_day_certificate", { p_membership_id: membershipId });
+      if (error) throw error;
+      let result = data;
+      if (typeof result === "string") { try { result = JSON.parse(result); } catch (_) {} }
+      const alreadyIssued = !!(result && (result.already_issued === true || result.status === "already_issued"));
+      if (result && result.success === false && !alreadyIssued) {
+        throw new Error(result.message || result.error || "Supabase did not approve certificate issuance.");
+      }
+      await certLoad();
+      const issued = certFindIssued(membershipId);
+      const payload = result?.certificate || result?.data?.certificate || issued || result || {};
+      certEl("certificateActionMessage").textContent = alreadyIssued
+        ? "This membership already has a certificate. Duplicate issuance was prevented; opening the existing certificate."
+        : "Certificate issuance response received from Supabase.";
+      certEl("certificateActionMessage").className = "message success";
+      certEl("certificateActionMessage").style.display = "block";
+      certPrint(challenge, issued || payload);
+    } catch (error) {
+      console.error("Certificate issuance failed:", error);
+      certEl("certificateActionMessage").textContent = "Certificate not issued: " + (error.message || error);
+      certEl("certificateActionMessage").className = "message error";
+      certEl("certificateActionMessage").style.display = "block";
+      if (button) { button.disabled = false; button.textContent = "Issue Certificate"; }
+    }
+  }
+
+  function certOpenExisting(membershipId) {
+    const challenge = certChallenges.find(x => String(x.membership_id) === String(membershipId));
+    const certificate = certFindIssued(membershipId);
+    if (!certificate) { alert("Certificate record not found. Refresh the list."); return; }
+    certPrint(challenge, certificate);
+  }
+
+  certEl("refreshCertificates")?.addEventListener("click", certLoad);
+  certEl("certificateSearch")?.addEventListener("input", certRenderChallengeRows);
+  certEl("certificateChallengeRows")?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-cert-action]");
+    if (!button) return;
+    const membershipId = button.dataset.membership;
+    if (button.dataset.certAction === "issue") certIssue(membershipId);
+    if (button.dataset.certAction === "print") certOpenExisting(membershipId);
+  });
+  certEl("certificateIssuedRows")?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-cert-action=\"print\"]");
+    if (button) certOpenExisting(button.dataset.membership);
+  });
+
+  if (typeof window.showView === "function") {
+    const previousShowView = window.showView;
+    window.showView = function(viewId, ...args) {
+      const result = previousShowView.call(this, viewId, ...args);
+      if (viewId === "certificates" && certFounderReady()) certLoad();
+      return result;
+    };
+  }
+})();
 </script>
 </body>
 </html>
