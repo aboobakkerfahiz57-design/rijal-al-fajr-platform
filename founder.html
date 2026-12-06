@@ -2489,6 +2489,653 @@ window.showView = function(id) {
   }
 };
 
+
+/* =========================================================
+   RIJAL AL-FAJR — ANNOUNCEMENTS & PRIZES INTEGRATION
+   Paste before the existing final </script> tag.
+   Does not replace existing dashboard functions.
+   ========================================================= */
+
+(() => {
+  "use strict";
+
+  const rafEl = (id) => document.getElementById(id);
+
+  const rafEscape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
+
+  const rafDate = (value) => {
+    if (!value) return "—";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "—"
+      : date.toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        });
+  };
+
+  const rafMessage = (id, message, isError = false) => {
+    const box = rafEl(id);
+    if (!box) return;
+    box.textContent = message;
+    box.className = "message " + (isError ? "error" : "success");
+  };
+
+  const rafClearMessage = (id) => {
+    const box = rafEl(id);
+    if (!box) return;
+    box.textContent = "";
+    box.className = "message";
+  };
+
+  const rafStatus = (status) => {
+    const colors = {
+      published: "green",
+      available: "green",
+      distributed: "green",
+      draft: "gold",
+      planned: "gold",
+      archived: "grey",
+      cancelled: "grey",
+      cancelled_or_rejected: "red"
+    };
+    return `<span class="status ${colors[status] || "grey"}">${rafEscape(status || "unknown")}</span>`;
+  };
+
+  let rafMasjids = [];
+  let rafAnnouncements = [];
+  let rafPrizes = [];
+  let rafAwards = [];
+  let rafAwardMemberships = [];
+
+  function rafFounderReady() {
+    return Boolean(
+      founderUser &&
+      founderProfile &&
+      founderProfile.role === "founder"
+    );
+  }
+
+  function rafRequireFounder() {
+    if (rafFounderReady()) return true;
+    alert("Please sign in with an active Founder account.");
+    return false;
+  }
+
+  async function rafLoadMasjidsForSelects() {
+    const { data, error } = await db
+      .from("masjids")
+      .select("id,masjid_name,application_status")
+      .eq("application_status", "approved")
+      .order("masjid_name");
+
+    if (error) throw error;
+
+    rafMasjids = data || [];
+
+    ["announcementMasjid", "prizeMasjid"].forEach((id) => {
+      const select = rafEl(id);
+      if (!select) return;
+
+      const previousValue = select.value;
+      select.innerHTML = '<option value="">Select Masjid</option>';
+
+      rafMasjids.forEach((masjid) => {
+        const option = document.createElement("option");
+        option.value = masjid.id;
+        option.textContent = masjid.masjid_name;
+        select.appendChild(option);
+      });
+
+      if (rafMasjids.some((m) => m.id === previousValue)) {
+        select.value = previousValue;
+      }
+    });
+  }
+
+  /* ---------------- ANNOUNCEMENTS ---------------- */
+
+  async function rafLoadAnnouncements() {
+    if (!rafFounderReady()) return;
+
+    const tbody = rafEl("announcementRows");
+    if (tbody) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">Loading announcements...</td></tr>';
+    }
+
+    try {
+      const { data, error } = await db
+        .from("announcements")
+        .select("id,masjid_id,title,message,announcement_type,audience,status,published_at,expires_at,created_at")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      rafAnnouncements = (data || []).map((item) => ({
+        ...item,
+        masjid_name: rafMasjids.find((m) => m.id === item.masjid_id)?.masjid_name || "All Masjids"
+      }));
+
+      rafRenderAnnouncements();
+    } catch (error) {
+      console.error("Announcement loading failed:", error);
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">Unable to load announcements.</td></tr>';
+      }
+      rafMessage("announcementMessageBox", error.message, true);
+    }
+  }
+
+  function rafRenderAnnouncements() {
+    const tbody = rafEl("announcementRows");
+    if (!tbody) return;
+
+    const query = (rafEl("announcementSearch")?.value || "").trim().toLowerCase();
+
+    const rows = rafAnnouncements.filter((item) =>
+      [
+        item.title,
+        item.message,
+        item.announcement_type,
+        item.audience,
+        item.masjid_name,
+        item.status
+      ].join(" ").toLowerCase().includes(query)
+    );
+
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">No announcements found.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map((item) => {
+      const actions = item.status === "draft"
+        ? `<button class="btn btn-gold" data-announcement-action="publish" data-id="${rafEscape(item.id)}">Publish</button>
+           <button class="btn btn-red" data-announcement-action="archive" data-id="${rafEscape(item.id)}">Archive</button>`
+        : item.status === "published"
+          ? `<button class="btn btn-red" data-announcement-action="archive" data-id="${rafEscape(item.id)}">Archive</button>`
+          : "—";
+
+      return `
+        <tr>
+          <td><strong>${rafEscape(item.title)}</strong></td>
+          <td>${rafEscape(item.announcement_type)}</td>
+          <td>${rafEscape(item.audience === "global" ? "All Masjids" : item.masjid_name)}</td>
+          <td>${rafStatus(item.status)}</td>
+          <td>${rafDate(item.published_at || item.created_at)}</td>
+          <td>${rafDate(item.expires_at)}</td>
+          <td>${actions}</td>
+        </tr>`;
+    }).join("");
+  }
+
+  async function rafSaveAnnouncement(event) {
+    event.preventDefault();
+    rafClearMessage("announcementMessageBox");
+
+    if (!rafRequireFounder()) return;
+
+    const title = rafEl("announcementTitle")?.value.trim();
+    const message = rafEl("announcementMessage")?.value.trim();
+    const type = rafEl("announcementType")?.value;
+    const audience = rafEl("announcementAudience")?.value;
+    const masjidId = rafEl("announcementMasjid")?.value || null;
+    const expiry = rafEl("announcementExpiry")?.value;
+
+    if (!title || !message || !type || !audience) {
+      rafMessage("announcementMessageBox", "Complete all required announcement fields.", true);
+      return;
+    }
+
+    if (!["global", "masjid"].includes(audience)) {
+      rafMessage("announcementMessageBox", "Select a valid announcement audience.", true);
+      return;
+    }
+
+    if (audience === "masjid" && !masjidId) {
+      rafMessage("announcementMessageBox", "Select the Masjid for this announcement.", true);
+      return;
+    }
+
+    const button = rafEl("announcementSaveButton");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Saving...";
+    }
+
+    try {
+      const payload = {
+        title,
+        message,
+        announcement_type: type,
+        audience,
+        masjid_id: audience === "global" ? null : masjidId,
+        status: "draft",
+        created_by: founderUser.id,
+        expires_at: expiry ? new Date(expiry + "T23:59:59").toISOString() : null
+      };
+
+      const { error } = await db
+        .from("announcements")
+        .insert(payload);
+
+      if (error) throw error;
+
+      rafMessage("announcementMessageBox", "Announcement saved as a draft. Publish it from the announcement list.");
+      rafEl("announcementForm")?.reset();
+
+      await rafLoadAnnouncements();
+    } catch (error) {
+      console.error("Announcement save failed:", error);
+      rafMessage("announcementMessageBox", error.message, true);
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Save Announcement";
+      }
+    }
+  }
+
+  async function rafChangeAnnouncementStatus(id, action) {
+    if (!rafRequireFounder()) return;
+
+    const item = rafAnnouncements.find((x) => x.id === id);
+    if (!item) return;
+
+    if (action === "publish" && item.status !== "draft") {
+      alert("Only draft announcements can be published.");
+      return;
+    }
+
+    if (action === "archive" && item.status === "archived") return;
+
+    const verb = action === "publish" ? "publish" : "archive";
+    if (!confirm(`Are you sure you want to ${verb} "${item.title}"?`)) return;
+
+    const patch = action === "publish"
+      ? { status: "published", published_at: new Date().toISOString() }
+      : { status: "archived" };
+
+    try {
+      const { data, error } = await db
+        .from("announcements")
+        .update(patch)
+        .eq("id", id)
+        .select("id")
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) throw new Error("No announcement was updated. Refresh and try again.");
+
+      await rafLoadAnnouncements();
+    } catch (error) {
+      console.error("Announcement status update failed:", error);
+      alert("Announcement update failed: " + error.message);
+    }
+  }
+
+  /* ---------------- PRIZE INVENTORY ---------------- */
+
+  async function rafLoadPrizes() {
+    if (!rafFounderReady()) return;
+
+    const tbody = rafEl("prizeRows");
+    if (tbody) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">Loading prizes...</td></tr>';
+    }
+
+    try {
+      const { data, error } = await db
+        .from("prizes")
+        .select("id,masjid_id,title,description,prize_category,quantity,status,created_at")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      rafPrizes = data || [];
+
+      const prizeIds = rafPrizes.map((p) => p.id);
+      const { data: awards, error: awardError } = prizeIds.length
+        ? await db.from("prize_awards").select("id,prize_id").in("prize_id", prizeIds)
+        : { data: [], error: null };
+
+      if (awardError) throw awardError;
+
+      rafAwards = awards || [];
+      rafRenderPrizes();
+      rafPopulatePrizeAwardOptions();
+    } catch (error) {
+      console.error("Prize loading failed:", error);
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">Unable to load prize inventory.</td></tr>';
+      }
+      rafMessage("prizeMessageBox", error.message, true);
+    }
+  }
+
+  function rafRenderPrizes() {
+    const tbody = rafEl("prizeRows");
+    if (!tbody) return;
+
+    if (!rafPrizes.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">No prizes have been registered.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rafPrizes.map((prize) => {
+      const awarded = rafAwards.filter((a) => a.prize_id === prize.id).length;
+      const remaining = Math.max(0, Number(prize.quantity) - awarded);
+      const masjidName = rafMasjids.find((m) => m.id === prize.masjid_id)?.masjid_name || "All Masjids";
+
+      return `
+        <tr>
+          <td><strong>${rafEscape(prize.title)}</strong></td>
+          <td>${rafEscape(prize.prize_category)}</td>
+          <td>${rafEscape(masjidName)}</td>
+          <td>${rafEscape(prize.quantity)}</td>
+          <td>${awarded}</td>
+          <td><strong>${remaining}</strong></td>
+          <td>${rafStatus(prize.status)}</td>
+        </tr>`;
+    }).join("");
+  }
+
+  async function rafSavePrize(event) {
+    event.preventDefault();
+    rafClearMessage("prizeMessageBox");
+
+    if (!rafRequireFounder()) return;
+
+    const title = rafEl("prizeTitle")?.value.trim();
+    const category = rafEl("prizeCategory")?.value;
+    const quantity = Number(rafEl("prizeQuantity")?.value);
+    const masjidId = rafEl("prizeMasjid")?.value || null;
+    const description = rafEl("prizeDescription")?.value.trim() || null;
+
+    if (!title || !category || !Number.isInteger(quantity) || quantity < 1) {
+      rafMessage("prizeMessageBox", "Enter a prize title, valid category and quantity of at least 1.", true);
+      return;
+    }
+
+    const button = rafEl("prizeSaveButton");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Saving...";
+    }
+
+    try {
+      const { error } = await db.from("prizes").insert({
+        title,
+        description,
+        prize_category: category,
+        quantity,
+        masjid_id: masjidId,
+        status: "available",
+        created_by: founderUser.id
+      });
+
+      if (error) throw error;
+
+      rafMessage("prizeMessageBox", "Prize added to inventory successfully.");
+      rafEl("prizeForm")?.reset();
+
+      await rafLoadPrizes();
+    } catch (error) {
+      console.error("Prize save failed:", error);
+      rafMessage("prizeMessageBox", error.message, true);
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Add Prize";
+      }
+    }
+  }
+
+  /* ---------------- PRIZE AWARDING ---------------- */
+
+  async function rafLoadApprovedMemberships() {
+    const { data: memberships, error } = await db
+      .from("memberships")
+      .select("id,membership_code,participant_id,masjid_id")
+      .eq("membership_status", "approved")
+      .order("membership_code");
+
+    if (error) throw error;
+
+    const participantIds = [...new Set(
+      (memberships || []).map((m) => m.participant_id).filter(Boolean)
+    )];
+
+    const { data: participants, error: participantError } = participantIds.length
+      ? await db.from("participants").select("id,full_name").in("id", participantIds)
+      : { data: [], error: null };
+
+    if (participantError) throw participantError;
+
+    const participantMap = Object.fromEntries(
+      (participants || []).map((p) => [p.id, p])
+    );
+
+    rafAwardMemberships = (memberships || []).map((m) => ({
+      ...m,
+      participant: participantMap[m.participant_id] || {}
+    }));
+
+    const select = rafEl("awardMembership");
+    if (!select) return;
+
+    select.innerHTML = '<option value="">Select approved member</option>';
+
+    rafAwardMemberships.forEach((membership) => {
+      const option = document.createElement("option");
+      option.value = membership.id;
+      option.textContent =
+        `${membership.membership_code} — ${membership.participant.full_name || "Participant"}`;
+      select.appendChild(option);
+    });
+  }
+
+  function rafPopulatePrizeAwardOptions() {
+    const select = rafEl("awardPrize");
+    if (!select) return;
+
+    const previousValue = select.value;
+    select.innerHTML = '<option value="">Select available prize</option>';
+
+    rafPrizes
+      .filter((prize) => {
+        const awarded = rafAwards.filter((a) => a.prize_id === prize.id).length;
+        return prize.status === "available" && awarded < Number(prize.quantity);
+      })
+      .forEach((prize) => {
+        const awarded = rafAwards.filter((a) => a.prize_id === prize.id).length;
+        const remaining = Number(prize.quantity) - awarded;
+        const option = document.createElement("option");
+        option.value = prize.id;
+        option.textContent = `${prize.title} — ${remaining} remaining`;
+        select.appendChild(option);
+      });
+
+    if ([...select.options].some((o) => o.value === previousValue)) {
+      select.value = previousValue;
+    }
+  }
+
+  async function rafSavePrizeAward(event) {
+    event.preventDefault();
+    rafClearMessage("awardMessageBox");
+
+    if (!rafRequireFounder()) return;
+
+    const prizeId = rafEl("awardPrize")?.value;
+    const membershipId = rafEl("awardMembership")?.value;
+    const notes = rafEl("awardNotes")?.value.trim() || null;
+
+    if (!prizeId || !membershipId) {
+      rafMessage("awardMessageBox", "Select both a prize and an approved membership.", true);
+      return;
+    }
+
+    const button = rafEl("awardPrizeButton");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Recording award...";
+    }
+
+    try {
+      const { data, error } = await db.rpc("award_raf_prize", {
+        p_prize_id: prizeId,
+        p_membership_id: membershipId,
+        p_notes: notes
+      });
+
+      if (error) throw error;
+      if (data?.success === false) {
+        throw new Error(data.message || "Prize award could not be recorded.");
+      }
+
+      rafMessage("awardMessageBox", data?.message || "Prize award recorded successfully.");
+      rafEl("awardPrizeForm")?.reset();
+
+      await rafLoadPrizes();
+      await rafLoadPrizeAwardHistory();
+    } catch (error) {
+      console.error("Prize award failed:", error);
+      rafMessage("awardMessageBox", error.message, true);
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Record Prize Award";
+      }
+    }
+  }
+
+  async function rafLoadPrizeAwardHistory() {
+    const tbody = rafEl("prizeAwardRows");
+    if (!tbody || !rafFounderReady()) return;
+
+    try {
+      const { data: awards, error } = await db
+        .from("prize_awards")
+        .select("id,prize_id,membership_id,awarded_at,notes")
+        .order("awarded_at", { ascending: false });
+
+      if (error) throw error;
+
+      const rows = awards || [];
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">No prize awards recorded.</td></tr>';
+        return;
+      }
+
+      const prizeIds = [...new Set(rows.map((a) => a.prize_id))];
+      const membershipIds = [...new Set(rows.map((a) => a.membership_id))];
+
+      const [prizeResult, membershipResult] = await Promise.all([
+        db.from("prizes").select("id,title").in("id", prizeIds),
+        db.from("memberships").select("id,membership_code,participant_id").in("id", membershipIds)
+      ]);
+
+      if (prizeResult.error) throw prizeResult.error;
+      if (membershipResult.error) throw membershipResult.error;
+
+      const participantIds = [...new Set(
+        (membershipResult.data || []).map((m) => m.participant_id).filter(Boolean)
+      )];
+
+      const participantResult = participantIds.length
+        ? await db.from("participants").select("id,full_name").in("id", participantIds)
+        : { data: [], error: null };
+
+      if (participantResult.error) throw participantResult.error;
+
+      const prizeMap = Object.fromEntries((prizeResult.data || []).map((p) => [p.id, p]));
+      const membershipMap = Object.fromEntries((membershipResult.data || []).map((m) => [m.id, m]));
+      const participantMap = Object.fromEntries((participantResult.data || []).map((p) => [p.id, p]));
+
+      tbody.innerHTML = rows.map((award) => {
+        const prize = prizeMap[award.prize_id] || {};
+        const membership = membershipMap[award.membership_id] || {};
+        const participant = participantMap[membership.participant_id] || {};
+
+        return `
+          <tr>
+            <td>${rafEscape(prize.title || "Prize")}</td>
+            <td>${rafEscape(membership.membership_code || "—")}</td>
+            <td>${rafEscape(participant.full_name || "Participant")}</td>
+            <td>${rafDate(award.awarded_at)}</td>
+            <td>${rafEscape(award.notes || "—")}</td>
+          </tr>`;
+      }).join("");
+    } catch (error) {
+      console.error("Prize award history failed:", error);
+      tbody.innerHTML = '<tr><td colspan="5" class="empty">Unable to load award history.</td></tr>';
+    }
+  }
+
+  /* ---------------- INITIALISATION ---------------- */
+
+  async function rafLoadAnnouncementsAndPrizes() {
+    if (!rafFounderReady()) return;
+
+    try {
+      await rafLoadMasjidsForSelects();
+      await Promise.all([
+        rafLoadAnnouncements(),
+        rafLoadPrizes(),
+        rafLoadApprovedMemberships(),
+        rafLoadPrizeAwardHistory()
+      ]);
+    } catch (error) {
+      console.error("Announcements & Prizes initialisation failed:", error);
+    }
+  }
+
+  function rafBindEvents() {
+    rafEl("announcementForm")?.addEventListener("submit", rafSaveAnnouncement);
+    rafEl("prizeForm")?.addEventListener("submit", rafSavePrize);
+    rafEl("awardPrizeForm")?.addEventListener("submit", rafSavePrizeAward);
+
+    rafEl("announcementSearch")?.addEventListener("input", rafRenderAnnouncements);
+
+    rafEl("refreshAnnouncements")?.addEventListener("click", rafLoadAnnouncementsAndPrizes);
+
+    rafEl("announcementRows")?.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-announcement-action]");
+      if (!button) return;
+      rafChangeAnnouncementStatus(button.dataset.id, button.dataset.announcementAction);
+    });
+  }
+
+  rafBindEvents();
+
+  // Load the module when the Founder opens its dashboard section.
+  if (typeof window.showView === "function") {
+    const previousShowView = window.showView;
+    window.showView = function (viewId, ...args) {
+      const result = previousShowView.call(this, viewId, ...args);
+      if (viewId === "announcements" && rafFounderReady()) {
+        rafLoadAnnouncementsAndPrizes();
+      }
+      return result;
+    };
+  }
+
+  // Also load immediately if the Founder is already authenticated.
+  if (rafFounderReady()) {
+    rafLoadAnnouncementsAndPrizes();
+  }
+
+})();
+
+
 </script>
 </body>
 </html>
