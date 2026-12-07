@@ -35,6 +35,20 @@ main{width:min(100% - 28px,1080px);margin:28px auto 50px}.welcome{display:flex;j
 .announcement{padding:15px 0;border-top:1px solid var(--line)}.announcement:first-child{border-top:0;padding-top:0}.announcement h3{font-size:14px;color:var(--green);margin:0 0 6px}.announcement p{font-size:12px;line-height:1.7;color:#52645a;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.meta{font-size:10px;color:var(--muted);margin-top:8px}
 .empty{padding:22px 8px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}.loading{padding:24px;text-align:center;color:var(--muted);font-size:12px}
 footer{text-align:center;color:var(--muted);font-size:10px;padding:20px}
+
+/* Private staff communications */
+.comm-grid{display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);gap:14px;min-height:360px}
+.comm-list{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:440px}
+.comm-item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:13px;color:var(--ink)}
+.comm-item.active{background:#edf4ee;border-left:3px solid var(--gold)}
+.comm-item strong{display:block;font-size:12px}.comm-item small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.comm-thread{height:330px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px;background:#fafbf8}
+.comm-bubble{max-width:85%;padding:11px 13px;border-radius:9px;background:#fff;border:1px solid var(--line);margin:8px 0;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.comm-bubble.mine{margin-left:auto;background:#eaf4ed;border-color:#d6e8da}.comm-bubble small{display:block;font-size:9px;color:var(--muted);margin-top:6px}
+.comm-compose{display:flex;gap:8px;margin-top:10px;align-items:flex-end}.comm-compose textarea{flex:1;min-height:65px;padding:12px;border:1px solid #dfe5dd;border-radius:7px;resize:vertical;font:inherit;font-size:12px}
+.comm-compose button{min-height:44px}.comm-unread{display:inline-block;margin-left:6px;background:#c9a653;color:#20372b;border-radius:12px;padding:2px 6px;font-size:9px}
+@media(max-width:700px){.comm-grid{grid-template-columns:1fr}.comm-list{max-height:190px}.comm-compose{flex-direction:column}.comm-compose button{width:100%}}
+
 @media(max-width:700px){.topbar{padding:0 14px}.brand strong{font-size:13px}.grid{grid-template-columns:1fr 1fr}.welcome{flex-direction:column}.welcome h1{font-size:25px}.auth-card{padding:25px 20px}}
 @media(max-width:420px){.grid{grid-template-columns:1fr}.top-right{gap:5px}.role-pill{font-size:9px;padding:6px 8px}.btn{padding:10px 11px}}
 </style>
@@ -75,6 +89,32 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:20px}
     <div class="section-head"><h2>Founder Announcements</h2><span class="muted" id="announcementCount"></span></div>
     <div id="announcements"><div class="loading">Loading announcements...</div></div>
   </section>
+  <section class="card" id="staffMessagesCard">
+    <div class="section-head"><h2>Private Staff Messages</h2><button id="refreshStaffMessages" class="btn light" type="button">↻ Refresh</button></div>
+    <p class="muted" style="margin-bottom:13px">Private one-to-one conversations with the Founder and authorised staff. Phone numbers are never displayed.</p>
+    <div class="field">
+      <label for="messageContact">Start a conversation</label>
+      <select id="messageContact" style="width:100%;padding:12px;border:1px solid #dfe5dd;border-radius:7px;background:#fff"><option value="">Loading authorised contacts...</option></select>
+    </div>
+    <form id="startStaffConversationForm">
+      <div class="field"><label for="firstStaffMessage">First message</label><textarea id="firstStaffMessage" maxlength="5000" required placeholder="Write a private message..." style="width:100%;min-height:75px;padding:12px;border:1px solid #dfe5dd;border-radius:7px;font:inherit;font-size:12px"></textarea></div>
+      <button class="btn gold" id="startStaffConversationButton" type="submit">Start Conversation</button>
+      <div id="startStaffConversationFeedback" class="message" style="display:none"></div>
+    </form>
+    <div class="section-head" style="margin-top:22px"><h2>Your Conversations</h2><span class="muted" id="staffConversationCount"></span></div>
+    <div class="comm-grid">
+      <div class="comm-list" id="staffConversationList"><div class="empty">Loading conversations...</div></div>
+      <div style="min-width:0">
+        <div class="section-head"><strong id="activeConversationTitle" style="font-size:12px">Select a conversation</strong><span id="activeConversationMeta" class="muted"></span></div>
+        <div class="comm-thread" id="staffConversationThread" aria-live="polite"><div class="empty">Choose a conversation to read messages.</div></div>
+        <form id="staffMessageReplyForm" class="comm-compose">
+          <textarea id="staffReplyText" maxlength="5000" placeholder="Write a private reply..." disabled required></textarea>
+          <button class="btn" id="sendStaffReplyButton" type="submit" disabled>Send</button>
+        </form>
+        <div id="staffMessageFeedback" class="message" style="display:none"></div>
+      </div>
+    </div>
+  </section>
   <section class="card">
     <h2>Account Information</h2><p class="muted" id="accountInfo">Your account details will appear here.</p>
   </section>
@@ -94,19 +134,23 @@ function showPortal(){$("loginScreen").style.display="none";$("appShell").style.
 function niceRole(role){return({masjid_president:"Masjid President",president:"Masjid President",imam:"Imam",volunteer:"Volunteer"})[role]||String(role||"Staff");}
 function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function formatDate(v){if(!v)return"—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});}
-function clearPortalData(){currentUser=currentProfile=currentStaff=currentMasjid=null;$("announcements").innerHTML='<div class="empty">Sign in to view announcements.</div>';}
+function clearPortalData(){currentUser=currentProfile=currentStaff=currentMasjid=null;$("announcements").innerHTML='<div class="empty">Sign in to view announcements.</div>';$("staffConversationList").innerHTML='<div class="empty">Sign in to view messages.</div>';$("staffConversationThread").innerHTML='<div class="empty">Sign in to view messages.</div>';$("messageContact").innerHTML='<option value="">Sign in to load contacts</option>';$("staffReplyText").disabled=true;$("sendStaffReplyButton").disabled=true;}
 async function loadAnnouncements(){
- $("announcements").innerHTML='<div class="loading">Loading Founder announcements...</div>';
+ $("announcements").innerHTML='<div class="loading">Loading announcements addressed to you...</div>';
  try{
   const now=new Date().toISOString();
-  const {data,error}=await db.from("announcements").select("id,masjid_id,title,message,announcement_type,audience,status,published_at,expires_at,created_at")
-   .eq("status","published").or("audience.eq.global,masjid_id.eq."+currentMasjid.id)
-   .or("expires_at.is.null,expires_at.gte."+now).order("published_at",{ascending:false,nullsFirst:false}).limit(30);
-  if(error)throw error;
-  const rows=data||[];$("announcementCount").textContent=rows.length+" announcement(s)";
-  if(!rows.length){$("announcements").innerHTML='<div class="empty">There are no current announcements from the Founder.</div>';return;}
-  $("announcements").innerHTML=rows.map(a=>'<article class="announcement"><h3>'+escapeHTML(a.title)+'</h3><p>'+escapeHTML(a.message)+'</p><div class="meta">'+escapeHTML(a.announcement_type||"Announcement")+" · "+escapeHTML(formatDate(a.published_at||a.created_at))+'</div></article>').join("");
- }catch(e){console.error(e);$("announcementCount").textContent="";$("announcements").innerHTML='<div class="message error">Announcements could not be loaded: '+escapeHTML(e.message)+'</div>';}
+  const {data:deliveries,error:deliveryError}=await db.from("announcement_recipients").select("announcement_id,delivered_at,read_at").eq("recipient_user_id",currentUser.id).order("delivered_at",{ascending:false}).limit(100);
+  if(deliveryError)throw deliveryError;
+  const ids=[...new Set((deliveries||[]).map(x=>x.announcement_id))];
+  if(!ids.length){$("announcementCount").textContent="0 announcement(s)";$("announcements").innerHTML='<div class="empty">There are no current announcements addressed to you.</div>';return;}
+  const {data,error}=await db.from("announcements").select("id,title,message,announcement_type,published_at,expires_at,status").in("id",ids).eq("status","published").or("expires_at.is.null,expires_at.gte."+now).order("published_at",{ascending:false,nullsFirst:false}).limit(100);
+  if(error)throw error;const rows=data||[];$("announcementCount").textContent=rows.length+" announcement(s)";
+  if(!rows.length){$("announcements").innerHTML='<div class="empty">There are no current announcements addressed to you.</div>';return;}
+  const deliveryMap=new Map((deliveries||[]).map(x=>[x.announcement_id,x]));
+  $("announcements").innerHTML=rows.map(a=>{const d=deliveryMap.get(a.id);return '<article class="announcement"><h3>'+escapeHTML(a.title)+'</h3><p>'+escapeHTML(a.message)+'</p><div class="meta">'+escapeHTML(a.announcement_type||"Announcement")+" · "+escapeHTML(formatDate(a.published_at||a.created_at))+ (d?.read_at?" · Read":" · Unread")+'</div></article>';}).join("");
+  const unread=rows.filter(a=>!deliveryMap.get(a.id)?.read_at);
+  for(const a of unread){const {error:readError}=await db.rpc("raf_mark_announcement_read",{p_announcement_id:a.id});if(readError)console.warn("Announcement read tracking:",readError.message);}
+ }catch(e){console.error(e);$("announcementCount").textContent="";$("announcements").innerHTML='<div class="message error">Announcements could not be loaded: '+escapeHTML(e.message)+'. Confirm the staff communications SQL migration and recipient access policies.</div>'; }
 }
 async function loadPortal(){
  if(loadingPortal)return;loadingPortal=true;setMessage("Verifying your staff profile and Masjid assignment...");
@@ -133,10 +177,57 @@ async function loadPortal(){
   $("roleDescription").textContent=currentStaff.staff_role==="president"?"Masjid President: attendance access and participant registration permissions for your assigned Masjid. Staff management remains Founder-only.":currentStaff.staff_role==="imam"?"Imam: attendance access for your assigned Masjid only. Participant registration and staff management are not permitted.":"Volunteer: attendance access for your assigned Masjid only. Participant registration and staff management are not permitted.";
   $("registrationNote").textContent=currentStaff.staff_role==="president"?"Participant registration is reserved for the President and Founder. The registration workflow will be connected here after its staff-side permissions are verified.":"Your account cannot register participants or manage staff.";
   $("accountInfo").textContent="Email: "+(profile.email||currentUser.email||"—")+" · Role: "+niceRole(currentStaff.staff_role)+" · Joined: "+formatDate(currentStaff.created_at);
-  setMessage("Staff login verified. Your active Masjid assignment is "+masjid.masjid_name+".","success");await loadAnnouncements();
+  setMessage("Staff login verified. Your active Masjid assignment is "+masjid.masjid_name+".","success");await Promise.all([loadAnnouncements(),refreshStaffCommunications()]);
  }catch(e){console.error("Staff portal:",e);if($("appShell").style.display==="none")showLogin(e.message||"Unable to load staff account.");else setMessage(e.message||"Unable to load staff account.","error");}
  finally{loadingPortal=false;}
 }
+/* Staff private messaging. The database RPC and RLS policies remain the authority for permissions. */
+let staffConversations=[],activeStaffConversationId=null,activeStaffMembers=[];
+const commFeedback=(id,msg,bad=false)=>{const n=$(id);n.textContent=msg;n.className="message "+(bad?"error":"success");n.style.display="block";};
+async function loadMessageContacts(){
+ $("messageContact").innerHTML='<option value="">Loading authorised contacts...</option>';
+ try{const {data,error}=await db.rpc("raf_list_message_contacts");if(error)throw error;const contacts=data||[];
+  $("messageContact").innerHTML='<option value="">Select a person</option>'+contacts.map(c=>'<option value="'+escapeHTML(c.user_id)+'" data-masjid="'+escapeHTML(c.masjid_id||currentMasjid.id)+'">'+escapeHTML(c.full_name||"Staff member")+' · '+escapeHTML(niceRole(c.staff_role||c.role))+'</option>').join("");
+  if(!contacts.length)$("messageContact").innerHTML='<option value="">No eligible contacts available</option>';
+ }catch(e){console.error(e);$("messageContact").innerHTML='<option value="">Contact list unavailable</option>';commFeedback("staffMessageFeedback","Could not load contacts. The raf_list_message_contacts SQL function and its permissions are required. "+(e.message||e),true);}
+}
+async function loadStaffConversations(){
+ $("staffConversationList").innerHTML='<div class="loading">Loading your conversations...</div>';
+ try{const {data,error}=await db.from("staff_conversations").select("id,masjid_id,created_at,updated_at").order("updated_at",{ascending:false}).limit(100);if(error)throw error;staffConversations=data||[];
+  $("staffConversationCount").textContent=staffConversations.length+" conversation(s)";
+  if(!staffConversations.length){$("staffConversationList").innerHTML='<div class="empty">No private conversations yet.</div>';return;}
+  const ids=staffConversations.map(c=>c.id);const {data:members,error:me}=await db.from("staff_conversation_members").select("conversation_id,user_id,last_read_at").in("conversation_id",ids);if(me)throw me;
+  const memberMap=new Map();(members||[]).forEach(m=>{if(!memberMap.has(m.conversation_id))memberMap.set(m.conversation_id,[]);memberMap.get(m.conversation_id).push(m);});
+  $("staffConversationList").innerHTML=staffConversations.map(c=>{const ms=memberMap.get(c.id)||[];const unread=ms.some(m=>m.user_id===currentUser.id&&!m.last_read_at);const other=ms.find(m=>m.user_id!==currentUser.id);return '<button type="button" class="comm-item '+(c.id===activeStaffConversationId?'active':'')+'" data-staff-conversation="'+escapeHTML(c.id)+'"><strong>'+(other?'Private conversation':'Conversation')+(unread?'<span class="comm-unread">Unread</span>':'')+'</strong><small>Updated '+escapeHTML(formatDate(c.updated_at||c.created_at))+'</small></button>';}).join("");
+  if(activeStaffConversationId&&!staffConversations.some(c=>c.id===activeStaffConversationId)){activeStaffConversationId=null;$("staffConversationThread").innerHTML='<div class="empty">Select a conversation.</div>';$("activeConversationTitle").textContent="Select a conversation";}
+ }catch(e){console.error(e);$("staffConversationList").innerHTML='<div class="message error">Unable to load conversations: '+escapeHTML(e.message)+'. Check messaging tables and RLS.</div>'; }
+}
+async function openStaffConversation(id){
+ activeStaffConversationId=id;$("staffConversationThread").innerHTML='<div class="loading">Opening conversation...</div>';$("staffReplyText").disabled=true;$("sendStaffReplyButton").disabled=true;
+ try{const {data:members,error:me}=await db.from("staff_conversation_members").select("conversation_id,user_id,last_read_at").eq("conversation_id",id);if(me)throw me;activeStaffMembers=members||[];if(!activeStaffMembers.some(m=>m.user_id===currentUser.id))throw new Error("You are not a participant in this conversation.");
+  const other=activeStaffMembers.find(m=>m.user_id!==currentUser.id);$("activeConversationTitle").textContent=other?"Private conversation":"Conversation";$("activeConversationMeta").textContent="You are a participant";
+  const {error:readError}=await db.rpc("raf_mark_staff_conversation_read",{p_conversation_id:id});if(readError)throw readError;
+  const {data:messages,error}=await db.from("staff_messages").select("id,conversation_id,sender_id,message_text,created_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(500);if(error)throw error;
+  $("staffConversationThread").innerHTML=(messages||[]).length?(messages||[]).map(m=>'<div class="comm-bubble '+(m.sender_id===currentUser.id?'mine':'')+'">'+escapeHTML(m.message_text)+'<small>'+(m.sender_id===currentUser.id?'You':'Other participant')+' · '+escapeHTML(formatDate(m.created_at))+'</small></div>').join(''):'<div class="empty">No messages yet.</div>';
+  $("staffReplyText").disabled=false;$("sendStaffReplyButton").disabled=false;$("staffConversationThread").scrollTop=$("staffConversationThread").scrollHeight;await loadStaffConversations();
+ }catch(e){console.error(e);commFeedback("staffMessageFeedback","Could not open conversation: "+(e.message||e),true);$("staffConversationThread").innerHTML='<div class="empty">Conversation could not be opened.</div>'; }
+}
+async function startStaffConversation(e){
+ e.preventDefault();const recipient=$("messageContact").value,message=$("firstStaffMessage").value.trim();if(!recipient||!message){commFeedback("startStaffConversationFeedback","Select a contact and enter your first message.",true);return;}
+ const option=$("messageContact").selectedOptions[0],masjid=option?.dataset.masjid||currentMasjid.id,button=$("startStaffConversationButton");button.disabled=true;
+ try{const {data,error}=await db.rpc("raf_start_staff_conversation",{p_masjid_id:masjid,p_other_user_id:recipient,p_message:message});if(error)throw error;$("firstStaffMessage").value="";commFeedback("startStaffConversationFeedback","Conversation started successfully.");await loadStaffConversations();
+  const id=typeof data==="string"?data:(data?.conversation_id||data?.id);if(id)await openStaffConversation(id);
+ }catch(err){console.error(err);commFeedback("startStaffConversationFeedback","Could not start conversation. The server will enforce who you may contact. "+(err.message||err),true);}finally{button.disabled=false;}
+}
+async function sendStaffReply(e){
+ e.preventDefault();if(!activeStaffConversationId)return;const message=$("staffReplyText").value.trim();if(!message)return;if(!activeStaffMembers.some(m=>m.user_id===currentUser.id)){commFeedback("staffMessageFeedback","You are not a participant in this conversation.",true);return;}
+ const b=$("sendStaffReplyButton");b.disabled=true;try{const {error}=await db.rpc("raf_send_staff_message",{p_conversation_id:activeStaffConversationId,p_message:message});if(error)throw error;$("staffReplyText").value="";await openStaffConversation(activeStaffConversationId);}catch(err){console.error(err);commFeedback("staffMessageFeedback","Message was not sent: "+(err.message||err),true);}finally{b.disabled=false;}
+}
+async function refreshStaffCommunications(){if(!currentUser||!currentMasjid)return;await Promise.all([loadMessageContacts(),loadStaffConversations()]);}
+$("startStaffConversationForm").addEventListener("submit",startStaffConversation);
+$("staffConversationList").addEventListener("click",e=>{const b=e.target.closest("[data-staff-conversation]");if(b)openStaffConversation(b.dataset.staffConversation);});
+$("staffMessageReplyForm").addEventListener("submit",sendStaffReply);
+$("refreshStaffMessages").addEventListener("click",refreshStaffCommunications);
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("loginButton");b.disabled=true;b.textContent="Verifying...";$("loginError").style.display="none";try{const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;$("password").value="";await loadPortal();}catch(err){console.error(err);showLogin(err.message||"Login failed.");}finally{b.disabled=false;b.textContent="Secure Staff Login";}});
 $("logoutButton").addEventListener("click",async()=>{if(!confirm("Sign out of the Rijal Al-Fajr Staff Portal?"))return;const {error}=await db.auth.signOut();if(error){setMessage(error.message,"error");return;}clearPortalData();showLogin();});
 $("refreshButton").addEventListener("click",loadPortal);
