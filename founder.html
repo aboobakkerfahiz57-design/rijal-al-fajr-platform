@@ -253,7 +253,7 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
   <div class="panel">
     <div class="panel-head"><h3>Membership Records</h3><input class="search" id="memberSearch" placeholder="Search name or membership code..."></div>
     <div id="memberMessage" class="section-note">Membership records will appear here.</div>
-    <div class="table-wrap"><table><thead><tr><th>Membership Code</th><th>Participant</th><th>Masjid</th><th>Guardian</th><th>Age</th><th>Status</th><th>Registered</th><th>Action</th></tr></thead><tbody id="memberRows"><tr><td colspan="8" class="empty">Loading...</td></tr></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>Membership Code</th><th>Participant</th><th>Masjid</th><th>Guardian</th><th>Age</th><th>Status</th><th>Payment</th><th>Registered</th><th>Actions</th></tr></thead><tbody id="memberRows"><tr><td colspan="9" class="empty">Loading...</td></tr></tbody></table></div>
   </div>
 </section>
 
@@ -807,7 +807,7 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_ZJdGVRHdyFGljUN-UkTMvQ_c8jNu5h6";
 const PHOTO_BUCKET="participant-photos";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 
-let founderUser=null,founderProfile=null,masjidRecords=[],memberRecords=[];
+let founderUser=null,founderProfile=null,masjidRecords=[],memberRecords=[],memberPayments=[];
 let isLoadingMasjids=false,isLoadingMembers=false;
 
 const titles={
@@ -990,7 +990,7 @@ async function loadApprovedMasjids(){
 async function loadMembers(){
  if(!founderUser||isLoadingMembers)return;
  isLoadingMembers=true;$("memberMessage").textContent="Loading memberships...";
- $("memberRows").innerHTML='<tr><td colspan="8" class="empty">Loading records...</td></tr>';
+ $("memberRows").innerHTML='<tr><td colspan="9" class="empty">Loading records...</td></tr>';
  try{
   const {data:members,error}=await db.from("memberships")
    .select("id,membership_code,participant_id,masjid_id,membership_status,created_at,approved_at")
@@ -1009,11 +1009,27 @@ async function loadMembers(){
   const gMap=Object.fromEntries((guardians||[]).map(x=>[x.id,x]));
   const mMap=Object.fromEntries((masjids||[]).map(x=>[x.id,x]));
   memberRecords=(members||[]).map(x=>({...x,participant:pMap[x.participant_id]||{},guardian:gMap[pMap[x.participant_id]?.guardian_id]||{},masjid:mMap[x.masjid_id]||{}}));
+  const paymentResult = await db.from("raf_membership_payments")
+    .select("id,membership_id,receipt_number,amount_paise,payment_method,payment_reference,recorded_at,recorded_by")
+    .order("recorded_at",{ascending:false});
+  if(paymentResult.error) throw paymentResult.error;
+  const adjustmentResult = await db.from("raf_membership_payment_adjustments")
+    .select("id,payment_id,adjustment_type,amount_paise,reason,created_at");
+  if(adjustmentResult.error) throw adjustmentResult.error;
+  memberPayments=(paymentResult.data||[]).map(p=>({...p,adjustments:(adjustmentResult.data||[]).filter(a=>a.payment_id===p.id)}));
   renderMembers();
- }catch(err){console.error(err);$("memberMessage").textContent="Membership load failed: "+err.message;$("memberRows").innerHTML='<tr><td colspan="8" class="empty">Unable to load membership records.</td></tr>'}
+ }catch(err){console.error(err);$("memberMessage").textContent="Membership load failed: "+err.message;$("memberRows").innerHTML='<tr><td colspan="9" class="empty">Unable to load membership records.</td></tr>'}
  finally{isLoadingMembers=false}
 }
 
+function paymentForMembership(membershipId){
+ const rows=memberPayments.filter(p=>p.membership_id===membershipId);
+ if(!rows.length) return null;
+ return rows.reduce((sum,p)=>sum + Number(p.amount_paise||0) - p.adjustments.filter(a=>a.adjustment_type==="refund"||a.adjustment_type==="void").reduce((s,a)=>s+Number(a.amount_paise||0),0),0);
+}
+function paymentRecordForMembership(membershipId){
+ return memberPayments.find(p=>p.membership_id===membershipId) || null;
+}
 function renderMembers(){
  const total=memberRecords.length,pending=memberRecords.filter(x=>x.membership_status==="pending").length;
  const approved=memberRecords.filter(x=>x.membership_status==="approved").length;
@@ -1022,30 +1038,67 @@ function renderMembers(){
  $("overviewMemberTotal").textContent=total;
  const q=$("memberSearch").value.trim().toLowerCase();
  const rows=memberRecords.filter(x=>[x.membership_code,x.participant.full_name,x.masjid.masjid_name,x.guardian.full_name].join(" ").toLowerCase().includes(q));
- if(!rows.length){$("memberRows").innerHTML='<tr><td colspan="8" class="empty">No matching memberships.</td></tr>';return}
+ if(!rows.length){$("memberRows").innerHTML='<tr><td colspan="9" class="empty">No matching memberships.</td></tr>';return}
  $("memberRows").innerHTML=rows.map(x=>{
   const age=calculateAge(x.participant.date_of_birth);
-  const action=x.membership_status==="pending"?`<button class="btn btn-gold" data-member-approve="${escapeHTML(x.id)}">Approve</button>`:"—";
-  return `<tr><td><strong>${escapeHTML(x.membership_code)}</strong></td><td>${escapeHTML(x.participant.full_name||"—")}</td><td>${escapeHTML(x.masjid.masjid_name||"—")}</td><td>${escapeHTML(x.guardian.full_name||"—")}</td><td>${age??"—"}</td><td>${statusBadge(x.membership_status)}</td><td>${formatDate(x.created_at)}</td><td>${action}</td></tr>`;
+  const paid=paymentForMembership(x.id)===10000;
+  const payment=paid?'<span class="status green">Paid · ₹100</span>':'<span class="status gold">Pending · ₹100</span>';
+  const receipt=paymentRecordForMembership(x.id);
+  const payAction=x.membership_status==="pending"&&!paid?`<button class="btn btn-gold" data-payment-record="${escapeHTML(x.id)}">Record ₹100</button>`:"";
+  const approveAction=x.membership_status==="pending"&&paid?`<button class="btn" data-member-approve="${escapeHTML(x.id)}">Approve</button>`:"";
+  const receiptAction=receipt?`<button class="btn btn-outline" data-payment-receipt="${escapeHTML(receipt.id)}">Receipt</button> <button class="btn btn-red" data-payment-adjust="${escapeHTML(receipt.id)}">Refund / Correction</button>`:"";
+  const action=[payAction,approveAction,receiptAction].filter(Boolean).join(' ' )||"—";
+  return `<tr><td><strong>${escapeHTML(x.membership_code)}</strong></td><td>${escapeHTML(x.participant.full_name||"—")}</td><td>${escapeHTML(x.masjid.masjid_name||"—")}</td><td>${escapeHTML(x.guardian.full_name||"—")}</td><td>${age??"—"}</td><td>${statusBadge(x.membership_status)}</td><td>${payment}</td><td>${formatDate(x.created_at)}</td><td>${action}</td></tr>`;
  }).join("");
- $("memberMessage").textContent=total+" membership record(s) loaded.";
+ $("memberMessage").textContent=total+" membership record(s) loaded. ₹100 payment is compulsory before approval.";
 }
 
 $("memberSearch").addEventListener("input",renderMembers);
 $("refreshMembers").addEventListener("click",()=>{loadApprovedMasjids();loadMembers()});
 
 $("memberRows").addEventListener("click",async e=>{
- const b=e.target.closest("[data-member-approve]");if(!b)return;
- const id=b.dataset.memberApprove;
- if(!confirm("Approve this membership?"))return;
- b.disabled=true;
- try{
-  const {data,error}=await db.rpc("approve_raf_membership",{p_membership_id:id});
-  if(error)throw error;
-  if(data?.success===false)throw new Error(data.message||"Approval failed.");
-  alert("Membership approved successfully.");await loadMembers();
- }catch(err){console.error(err);alert("Membership approval failed: "+err.message);b.disabled=false}
+ const pay=e.target.closest("[data-payment-record]");
+ const receipt=e.target.closest("[data-payment-receipt]");
+ const adjust=e.target.closest("[data-payment-adjust]");
+ const approve=e.target.closest("[data-member-approve]");
+ if(receipt){const p=memberPayments.find(x=>x.id===receipt.dataset.paymentReceipt);if(p)printRafReceipt(p);return}
+ if(adjust){
+  if(!founderUser||founderProfile?.role!=="founder"){alert("Founder login required.");return;}
+  const type=prompt("Enter adjustment type: REFUND, VOID or CORRECTION");if(type===null)return;
+  const normalized=type.trim().toLowerCase();if(!["refund","void","correction"].includes(normalized)){alert("Choose refund, void or correction.");return;}
+  let amountPaise=0;
+  if(normalized!=="correction") {const amount=prompt("Enter adjustment amount in rupees (e.g. 100)");if(amount===null)return;const n=Number(amount);if(!Number.isFinite(n)||n<=0){alert("Enter a valid positive amount.");return;}amountPaise=Math.round(n*100);}
+  const reason=prompt("Enter reason (minimum 5 characters)");if(reason===null||reason.trim().length<5){alert("A reason of at least five characters is required.");return;}
+  adjust.disabled=true;
+  try{const {data,error}=await db.rpc("record_raf_payment_adjustment",{p_payment_id:adjust.dataset.paymentAdjust,p_adjustment_type:normalized,p_amount_paise:amountPaise,p_reason:reason.trim()});if(error)throw error;if(!data?.success)throw new Error(data?.message||"Adjustment failed.");alert("Adjustment added to payment history.");await loadMembers();}
+  catch(err){alert("Adjustment failed: "+err.message);adjust.disabled=false;}return;
+ }
+ if(pay){
+  if(!founderUser||founderProfile?.role!=="founder"){alert("Founder login required.");return}
+  const method=prompt("Payment method: enter CASH or UPI");if(method===null)return;
+  const normalized=method.trim().toLowerCase();if(!["cash","upi"].includes(normalized)){alert("Enter CASH or UPI.");return}
+  let reference=null;if(normalized==="upi"){reference=prompt("Enter UPI transaction/reference ID (optional):");if(reference===null)return;}
+  pay.disabled=true;
+  try{const {data,error}=await db.rpc("record_raf_membership_payment",{p_membership_id:pay.dataset.paymentRecord,p_payment_method:normalized,p_payment_reference:reference||null});if(error)throw error;if(!data?.success)throw new Error(data?.message||"Payment recording failed.");alert("Payment recorded. Receipt: "+data.receipt_number);await loadMembers();const saved=memberPayments.find(x=>x.id===data.payment_id);if(saved)printRafReceipt(saved);}
+  catch(err){alert("Payment could not be recorded: "+err.message);pay.disabled=false;}return;
+ }
+ if(!approve)return;
+ const id=approve.dataset.memberApprove;
+ if(paymentForMembership(id)!==10000){alert("₹100 payment must be confirmed before membership approval.");await loadMembers();return;}
+ if(!confirm("₹100 payment is confirmed. Approve this membership and enrol the participant in the 40-day challenge?"))return;
+ approve.disabled=true;
+ try{const {data,error}=await db.rpc("approve_raf_membership",{p_membership_id:id});if(error)throw error;if(data?.success===false)throw new Error(data.message||"Approval failed.");alert("Membership approved successfully.");await loadMembers();}
+ catch(err){console.error(err);alert("Membership approval failed: "+err.message);approve.disabled=false}
 });
+
+function printRafReceipt(payment){
+ const member=memberRecords.find(m=>m.id===payment.membership_id)||{};
+ const participant=member.participant||{};const masjid=member.masjid||{};const guardian=member.guardian||{};
+ const adjustments=payment.adjustments||[];
+ const refunded=adjustments.filter(a=>a.adjustment_type==="refund"||a.adjustment_type==="void").reduce((s,a)=>s+Number(a.amount_paise||0),0);
+ const w=window.open("","_blank","width=760,height=800");if(!w){alert("Allow pop-ups to print the receipt.");return;}
+ w.document.write(`<!doctype html><html><head><title>Receipt ${escapeHTML(payment.receipt_number)}</title><style>body{font:14px Arial;padding:36px;color:#18382d}.receipt{max-width:620px;margin:auto;border:2px solid #c9a653;padding:30px}h1{text-align:center;color:#073d30}small{color:#68776e}.line{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:12px 0}.total{font-size:22px;font-weight:bold}.foot{margin-top:30px;text-align:center;color:#68776e}@media print{button{display:none}}</style></head><body><div class="receipt"><h1>RIJAL AL-FAJR</h1><p style="text-align:center">Membership Fee Receipt</p><div class="line"><b>Receipt No.</b><span>${escapeHTML(payment.receipt_number)}</span></div><div class="line"><b>Date</b><span>${escapeHTML(formatDate(payment.recorded_at))}</span></div><div class="line"><b>Participant</b><span>${escapeHTML(participant.full_name||"—")}</span></div><div class="line"><b>Membership Code</b><span>${escapeHTML(member.membership_code||"—")}</span></div><div class="line"><b>Masjid</b><span>${escapeHTML(masjid.masjid_name||"—")}</span></div><div class="line"><b>Guardian</b><span>${escapeHTML(guardian.full_name||"—")}</span></div><div class="line"><b>Payment Method</b><span>${escapeHTML(payment.payment_method.toUpperCase())}</span></div><div class="line"><b>Original Amount</b><span>₹${(Number(payment.amount_paise)/100).toFixed(2)}</span></div><div class="line"><b>Refunded / Voided</b><span>₹${(refunded/100).toFixed(2)}</span></div><div class="line total"><b>Net Received</b><span>₹${((Number(payment.amount_paise)-refunded)/100).toFixed(2)}</span></div><p class="foot">Recorded by authorised Rijal Al-Fajr Founder.<br>This receipt confirms the recorded payment only.</p><button onclick="window.print()">Print / Save as PDF</button></div></body></html>`);w.document.close();}
+
 
 $("memberRegistrationForm").addEventListener("submit",async e=>{
  e.preventDefault();clearMessage("memberFormMessage");
