@@ -253,7 +253,18 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
   <div class="panel">
     <div class="panel-head"><h3>Membership Records</h3><input class="search" id="memberSearch" placeholder="Search name or membership code..."></div>
     <div id="memberMessage" class="section-note">Membership records will appear here.</div>
-    <div class="table-wrap"><table><thead><tr><th>Membership Code</th><th>Participant</th><th>Masjid</th><th>Guardian</th><th>Age</th><th>Status</th><th>Payment</th><th>Registered</th><th>Actions</th></tr></thead><tbody id="memberRows"><tr><td colspan="9" class="empty">Loading...</td></tr></tbody></table></div>
+    
+<div id="rafFinanceSummary" class="stats-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0">
+  <div class="stat-card"><small>Total memberships</small><h3 id="rafFinTotal">0</h3></div>
+  <div class="stat-card"><small>Paid memberships</small><h3 id="rafFinPaid">0</h3></div>
+  <div class="stat-card"><small>Payment pending</small><h3 id="rafFinPending">0</h3></div>
+  <div class="stat-card"><small>Gross collections</small><h3 id="rafFinGross">₹0</h3></div>
+  <div class="stat-card"><small>Cash collections</small><h3 id="rafFinCash">₹0</h3></div>
+  <div class="stat-card"><small>UPI collections</small><h3 id="rafFinUpi">₹0</h3></div>
+  <div class="stat-card"><small>Refunds / voids</small><h3 id="rafFinRefund">₹0</h3></div>
+  <div class="stat-card"><small>Net revenue</small><h3 id="rafFinNet">₹0</h3></div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Membership Code</th><th>Participant</th><th>Masjid</th><th>Guardian</th><th>Age</th><th>Status</th><th>Payment</th><th>Registered</th><th>Actions</th></tr></thead><tbody id="memberRows"><tr><td colspan="9" class="empty">Loading...</td></tr></tbody></table></div>
   </div>
 </section>
 
@@ -1044,12 +1055,25 @@ function renderMembers(){
   const paid=paymentForMembership(x.id)===10000;
   const payment=paid?'<span class="status green">Paid · ₹100</span>':'<span class="status gold">Pending · ₹100</span>';
   const receipt=paymentRecordForMembership(x.id);
-  const payAction=x.membership_status==="pending"&&!paid?`<button class="btn btn-gold" data-payment-record="${escapeHTML(x.id)}">Record ₹100</button>`:"";
+  const payAction=x.membership_status!=="cancelled"&&!paid?`<button class="btn btn-gold" data-payment-record="${escapeHTML(x.id)}">Record ₹100</button>`:"";
   const approveAction=x.membership_status==="pending"&&paid?`<button class="btn" data-member-approve="${escapeHTML(x.id)}">Approve</button>`:"";
   const receiptAction=receipt?`<button class="btn btn-outline" data-payment-receipt="${escapeHTML(receipt.id)}">Receipt</button> <button class="btn btn-red" data-payment-adjust="${escapeHTML(receipt.id)}">Refund / Correction</button>`:"";
-  const action=[payAction,approveAction,receiptAction].filter(Boolean).join(' ' )||"—";
+  const viewAction=`<button class="btn btn-outline" data-member-view="${escapeHTML(x.id)}">View</button>`;
+  const editAction=x.membership_status!=="cancelled"?`<button class="btn btn-outline" data-member-edit="${escapeHTML(x.id)}">Edit</button>`:"";
+  const cancelAction=x.membership_status!=="cancelled"?`<button class="btn btn-red" data-member-cancel="${escapeHTML(x.id)}">Cancel</button>`:"";
+  const action=[viewAction,editAction,payAction,approveAction,receiptAction,cancelAction].filter(Boolean).join(' ' )||"—";
   return `<tr><td><strong>${escapeHTML(x.membership_code)}</strong></td><td>${escapeHTML(x.participant.full_name||"—")}</td><td>${escapeHTML(x.masjid.masjid_name||"—")}</td><td>${escapeHTML(x.guardian.full_name||"—")}</td><td>${age??"—"}</td><td>${statusBadge(x.membership_status)}</td><td>${payment}</td><td>${formatDate(x.created_at)}</td><td>${action}</td></tr>`;
  }).join("");
+
+ const gross=memberPayments.reduce((s,p)=>s+Number(p.amount_paise||0),0);
+ const refunds=memberPayments.reduce((s,p)=>s+(p.adjustments||[]).filter(a=>["refund","void"].includes(a.adjustment_type)).reduce((z,a)=>z+Number(a.amount_paise||0),0),0);
+ const cash=memberPayments.filter(p=>p.payment_method==="cash").reduce((s,p)=>s+Number(p.amount_paise||0),0);
+ const upi=memberPayments.filter(p=>p.payment_method==="upi").reduce((s,p)=>s+Number(p.amount_paise||0),0);
+ const paidCount=memberRecords.filter(m=>paymentForMembership(m.id)>=10000).length;
+ const pendingCount=memberRecords.filter(m=>m.membership_status!=="cancelled"&&paymentForMembership(m.id)<10000).length;
+ const money=n=>"₹"+(Number(n||0)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+ [["rafFinTotal",total],["rafFinPaid",paidCount],["rafFinPending",pendingCount],["rafFinGross",money(gross)],["rafFinCash",money(cash)],["rafFinUpi",money(upi)],["rafFinRefund",money(refunds)],["rafFinNet",money(gross-refunds)]].forEach(([id,val])=>{const el=$(id);if(el)el.textContent=val;});
+
  $("memberMessage").textContent=total+" membership record(s) loaded. ₹100 payment is compulsory before approval.";
 }
 
@@ -1061,6 +1085,46 @@ $("memberRows").addEventListener("click",async e=>{
  const receipt=e.target.closest("[data-payment-receipt]");
  const adjust=e.target.closest("[data-payment-adjust]");
  const approve=e.target.closest("[data-member-approve]");
+ const view=e.target.closest("[data-member-view]");
+ const edit=e.target.closest("[data-member-edit]");
+ const cancel=e.target.closest("[data-member-cancel]");
+ if(view){
+  const m=memberRecords.find(x=>x.id===view.dataset.memberView);if(!m)return;
+  const p=m.participant||{},g=m.guardian||{};
+  alert("MEMBERSHIP DETAILS\\n\\nCode: "+(m.membership_code||"—")+"\\nStatus: "+m.membership_status+"\\nParticipant: "+(p.full_name||"—")+"\\nDOB: "+(p.date_of_birth||"—")+"\\nGuardian: "+(g.full_name||"—")+"\\nPhone: "+(g.phone||"—")+"\\nMasjid: "+(m.masjid.masjid_name||"—")+"\\nPayment: "+(paymentForMembership(m.id)>=10000?"Paid ₹100":"Pending ₹100"));
+  return;
+ }
+ if(edit){
+  const m=memberRecords.find(x=>x.id===edit.dataset.memberEdit);if(!m)return;
+  const p=m.participant||{},g=m.guardian||{};
+  const full=prompt("Participant full name:",p.full_name||"");if(full===null)return;
+  const dob=prompt("Date of birth (YYYY-MM-DD):",p.date_of_birth||"");if(dob===null)return;
+  const guardian=prompt("Guardian full name:",g.full_name||"");if(guardian===null)return;
+  const phone=prompt("Guardian phone:",g.phone||"");if(phone===null)return;
+  const district=prompt("District:",p.district||"Dakshina Kannada");if(district===null)return;
+  const taluk=prompt("Taluk:",p.taluk||"");if(taluk===null)return;
+  if(!confirm("Save these participant and guardian changes?"))return;
+  edit.disabled=true;
+  try{
+   const {data,error}=await db.rpc("update_raf_membership_details",{p_membership_id:m.id,p_full_name:full.trim(),p_date_of_birth:dob,p_guardian_full_name:guardian.trim(),p_guardian_phone:phone.trim(),p_district:district.trim(),p_taluk:taluk.trim()});
+   if(error)throw error;if(!data?.success)throw new Error(data?.message||"Update failed.");
+   alert("Membership details updated.");await loadMembers();
+  }catch(err){alert("Edit failed: "+err.message);edit.disabled=false;}
+  return;
+ }
+ if(cancel){
+  const m=memberRecords.find(x=>x.id===cancel.dataset.memberCancel);if(!m)return;
+  const reason=prompt("Enter a cancellation reason (minimum 5 characters):");if(reason===null)return;
+  if(reason.trim().length<5){alert("A clear cancellation reason is required.");return;}
+  if(!confirm("Cancel membership "+m.membership_code+"? Payment history will remain unchanged."))return;
+  cancel.disabled=true;
+  try{
+   const {data,error}=await db.rpc("cancel_raf_membership",{p_membership_id:m.id,p_reason:reason.trim()});
+   if(error)throw error;if(!data?.success)throw new Error(data?.message||"Cancellation failed.");
+   alert("Membership cancelled. History retained.");await loadMembers();
+  }catch(err){alert("Cancellation failed: "+err.message);cancel.disabled=false;}
+  return;
+ }
  if(receipt){const p=memberPayments.find(x=>x.id===receipt.dataset.paymentReceipt);if(p)printRafReceipt(p);return}
  if(adjust){
   if(!founderUser||founderProfile?.role!=="founder"){alert("Founder login required.");return;}
