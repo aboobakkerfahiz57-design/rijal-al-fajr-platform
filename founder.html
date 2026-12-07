@@ -123,6 +123,20 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
 .staff-actions .btn{padding:7px 9px}
 .staff-role{font-size:9px;font-weight:bold;text-transform:capitalize}
 
+
+/* Staff communications */
+.comm-grid{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:14px}
+.comm-list{max-height:470px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.comm-item{display:block;width:100%;text-align:left;padding:13px;border:0;border-bottom:1px solid var(--line);background:#fff;color:var(--ink)}
+.comm-item.active,.comm-item:hover{background:#f1f6f1}
+.comm-item strong{display:block;font-size:11px}.comm-item small{display:block;color:var(--muted);font-size:9px;margin-top:5px}
+.comm-thread{min-height:310px;max-height:470px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:14px;background:#fafbf8}
+.comm-bubble{max-width:82%;padding:10px 12px;border-radius:8px;margin:8px 0;background:#fff;border:1px solid var(--line);font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.comm-bubble.mine{margin-left:auto;background:#eaf4ed;border-color:#d4e7d8}
+.comm-bubble small{display:block;color:var(--muted);font-size:9px;margin-top:5px}
+.comm-compose{display:flex;gap:8px;margin-top:10px}.comm-compose textarea{flex:1;min-height:64px;border:1px solid var(--line);border-radius:5px;padding:10px;font:12px Arial;resize:vertical}
+@media(max-width:800px){.comm-grid{grid-template-columns:1fr}.comm-list{max-height:240px}.comm-thread{max-height:380px}.comm-compose{flex-direction:column}}
+
 </style>
 </head>
 <body>
@@ -164,6 +178,7 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
     <button data-view="sponsors"><span class="nav-icon">♡</span>Sponsorship</button>
     <button data-view="expenses"><span class="nav-icon">₹</span>Expenses</button>
     <button data-view="staff"><span class="nav-icon">♧</span>Staff Management</button>
+     <button data-view="staffMessages"><span class="nav-icon">✉</span>Staff Messages</button>
     <button data-view="reports"><span class="nav-icon">▥</span>Reports</button>
     <button data-view="settings"><span class="nav-icon">⚙</span>Settings</button>
   </nav>
@@ -186,7 +201,7 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
     <div><h1>Founder Overview</h1><p>Welcome to your initiative control centre.</p></div>
     <button class="btn" onclick="showView('mosques')">Review Masjid Applications</button>
   </div>
-  <div class="notice">Live integrations in this version: founder authentication, masjid applications and membership registration/approval. Other sections are included as operational workspaces but are not yet connected to database actions.</div>
+  <div class="notice">Live integrations include founder authentication, Masjid applications and membership workflows. Staff communications require the separate, secure Supabase migration before their controls become operational.</div>
   <div class="stats">
     <div class="stat"><span class="stat-label">Masjid Applications</span><div class="stat-number" id="overviewMasjidTotal">—</div></div>
     <div class="stat"><span class="stat-label">Pending Review</span><div class="stat-number" id="overviewMasjidPending">—</div></div>
@@ -615,6 +630,27 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
     </div>
   </div>
   <div class="panel">
+    <div class="panel-head"><h3>Staff Announcements</h3><span>Role-based delivery and read tracking</span></div>
+    <p class="section-note">This separate staff announcement tool does not change participant announcements or the existing notifications table. Publishing uses the secure Supabase RPC and creates a recipient snapshot.</p>
+    <form id="staffAnnouncementForm">
+      <div class="form-grid">
+        <div class="field full"><label>Title *</label><input id="staffAnnouncementTitle" maxlength="180" required></div>
+        <div class="field full"><label>Message *</label><textarea id="staffAnnouncementBody" maxlength="10000" required></textarea></div>
+        <div class="field"><label>Announcement type</label><select id="staffAnnouncementType"><option value="general">General</option><option value="event">Event</option><option value="challenge">Challenge</option><option value="prize">Prize</option><option value="urgent">Urgent</option></select></div>
+        <div class="field"><label>Recipients</label><select id="staffAnnouncementTarget"><option value="all">All active staff</option><option value="masjid">One Masjid</option><option value="role">One staff role (all Masjids)</option><option value="masjid_role">One role in one Masjid</option><option value="individual">One individual staff member</option></select></div>
+        <div class="field" id="staffAnnouncementMasjidWrap"><label>Masjid</label><select id="staffAnnouncementMasjid"><option value="">Select Masjid</option></select></div>
+        <div class="field" id="staffAnnouncementRoleWrap"><label>Staff role</label><select id="staffAnnouncementRole"><option value="masjid_president">Presidents</option><option value="imam">Imams</option><option value="volunteer">Volunteers</option></select></div>
+        <div class="field full" id="staffAnnouncementPersonWrap"><label>Individual staff member</label><select id="staffAnnouncementPerson"><option value="">Load staff first</option></select></div>
+        <div class="field"><label>Expiry date (optional)</label><input id="staffAnnouncementExpiry" type="date"></div>
+      </div>
+      <button class="btn btn-gold" id="staffAnnouncementPublish" type="submit">Publish Staff Announcement</button>
+      <div class="message" id="staffAnnouncementFeedback" aria-live="polite"></div>
+    </form>
+    <div class="panel-head" style="margin-top:20px"><h3>Staff announcement delivery</h3><button type="button" class="btn btn-outline" id="refreshStaffAnnouncements">↻ Refresh</button></div>
+    <div class="table-wrap"><table><thead><tr><th>Announcement</th><th>Target</th><th>Recipients</th><th>Read</th><th>Published</th></tr></thead><tbody id="staffAnnouncementRows"><tr><td colspan="5" class="empty">Load this section to view recipient tracking.</td></tr></tbody></table></div>
+  </div>
+
+  <div class="panel">
     <div class="panel-head"><h3>Prize Inventory</h3></div>
     <form id="prizeForm">
       <div class="form-grid">
@@ -800,6 +836,26 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
   </div>
 </section>
 
+<section class="view" id="staffMessages">
+  <div class="page-title"><div><h1>Private Staff Messages</h1><p>One-to-one conversations with authorised staff. Phone numbers are never displayed.</p></div><button class="btn btn-outline" id="refreshStaffMessages">↻ Refresh</button></div>
+  <div class="notice">Founder can review conversations for oversight, but can reply only to conversations where the Founder is an actual participant. Staff-to-staff conversations remain restricted to the same approved Masjid. Inactive staff cannot send or read messages.</div>
+  <div class="panel">
+    <div class="panel-head"><h3>Start a private conversation</h3><span>One recipient only</span></div>
+    <form id="startStaffConversationForm"><div class="form-grid">
+      <div class="field"><label>Approved Masjid *</label><select id="messageMasjid" required><option value="">Select Masjid</option></select></div>
+      <div class="field"><label>Staff member *</label><select id="messageRecipient" required><option value="">Select Masjid first</option></select></div>
+      <div class="field full"><label>First message *</label><textarea id="messageFirstText" required maxlength="5000"></textarea></div>
+    </div><button class="btn btn-gold" id="startStaffConversationButton" type="submit">Start Conversation</button><div class="message" id="startConversationFeedback"></div></form>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Conversations</h3><span id="staffConversationCount">—</span></div>
+    <div class="comm-grid"><div><div class="comm-list" id="staffConversationList"><div class="empty">Loading conversations...</div></div></div>
+      <div><div class="panel-head"><h3 id="activeConversationTitle">Select a conversation</h3><span id="activeConversationMeta"></span></div><div class="comm-thread" id="staffConversationThread"><div class="empty">Choose a conversation to view its messages.</div></div>
+      <form id="staffMessageReplyForm" class="comm-compose"><textarea id="staffReplyText" maxlength="5000" placeholder="Write a private reply..." disabled></textarea><button class="btn" id="sendStaffReplyButton" type="submit" disabled>Send</button></form><div class="message" id="staffMessageFeedback"></div></div>
+    </div>
+  </div>
+</section>
+
 <section class="view" id="reports">
   <div class="page-title">
     <div><h1>Reports Centre</h1><p>Regional membership, attendance and financial overview.</p></div>
@@ -872,7 +928,7 @@ const titles={
 overview:"Founder Overview",mosques:"Masjid Management",members:"Membership Management",
 cards:"NFC Card Management",attendance:"Fajr Attendance",challenges:"Challenge Progress",certificates:"Certificate Management",
 announcements:"Announcements & Prizes",sponsors:"Sponsorship Management",
-expenses:"Expenses",staff:"Staff Management",reports:"Reports",settings:"Platform Settings"
+expenses:"Expenses",staff:"Staff Management",staffMessages:"Private Staff Messages",reports:"Reports",settings:"Platform Settings"
 };
 
 function $(id){return document.getElementById(id)}
@@ -3569,6 +3625,163 @@ rafEl("awardPrizeButton")?.addEventListener("click", rafSavePrizeAward);
 
 
 
+
+/* =========================================================
+   RIJAL AL-FAJR — STAFF ANNOUNCEMENTS & PRIVATE MESSAGING
+   Requires the separate staff communications SQL migration.
+   Does not modify authentication/session configuration or notifications.
+   ========================================================= */
+(() => {
+  "use strict";
+  const byId = (id) => document.getElementById(id);
+  const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  const show = (id, msg, bad=false) => { const n=byId(id); if(!n)return; n.textContent=msg; n.className="message "+(bad?"error":"success"); n.style.display="block"; };
+  const clear = (id) => { const n=byId(id); if(n){n.textContent="";n.className="message";n.style.display="none";} };
+  const ready = () => !!(founderUser && founderProfile && founderProfile.role === "founder" && founderProfile.is_active === true);
+  let directory=[], conversations=[], activeConversationId=null, activeMembers=[], activeMessages=[];
+  const rpc = async (name,args) => { const {data,error}=await db.rpc(name,args); if(error) throw error; return data; };
+  const requireFounder = () => { if(ready())return true; alert("Active Founder access is required."); return false; };
+  const approvedMasjids = async () => {
+    const {data,error}=await db.from("masjids").select("id,masjid_name").eq("application_status","approved").order("masjid_name");
+    if(error)throw error; return data||[];
+  };
+  async function loadDirectory(){
+    if(!ready())return;
+    const [{data:profiles,error:pe},{data:assignments,error:ae}]=await Promise.all([
+      db.from("profiles").select("user_id,full_name,role,is_active").in("role",["masjid_president","imam","volunteer"]).eq("is_active",true),
+      db.from("masjid_staff").select("user_id,masjid_id,staff_role,is_active").eq("is_active",true)
+    ]);
+    if(pe)throw pe;if(ae)throw ae;
+    const map=new Map((profiles||[]).map(p=>[p.user_id,p]));
+    directory=(assignments||[]).filter(a=>map.has(a.user_id)).map(a=>({...map.get(a.user_id),masjid_id:a.masjid_id,staff_role:a.staff_role}));
+    const person=byId("staffAnnouncementPerson"); if(person){person.innerHTML='<option value="">Select staff member</option>'+directory.map(p=>`<option value="${safe(p.user_id)}">${safe(p.full_name)} · ${safe(p.staff_role)}</option>`).join("");}
+    const masjids=await approvedMasjids();
+    ["staffAnnouncementMasjid","messageMasjid"].forEach(id=>{const n=byId(id);if(!n)return;const old=n.value;n.innerHTML='<option value="">Select Masjid</option>'+masjids.map(m=>`<option value="${safe(m.id)}">${safe(m.masjid_name)}</option>`).join("");if(masjids.some(m=>m.id===old))n.value=old;});
+    return masjids;
+  }
+  function updateAnnouncementTargetFields(){
+    const target=byId("staffAnnouncementTarget")?.value||"all";
+    const showMasjid=["masjid","masjid_role"].includes(target);
+    const showRole=["role","masjid_role"].includes(target);
+    byId("staffAnnouncementMasjidWrap").style.display=showMasjid?"flex":"none";
+    byId("staffAnnouncementRoleWrap").style.display=showRole?"flex":"none";
+    byId("staffAnnouncementPersonWrap").style.display=target==="individual"?"flex":"none";
+  }
+  async function publishStaffAnnouncement(e){
+    e.preventDefault(); if(!requireFounder())return; clear("staffAnnouncementFeedback");
+    const title=byId("staffAnnouncementTitle").value.trim(), message=byId("staffAnnouncementBody").value.trim();
+    const target=byId("staffAnnouncementTarget").value;
+    const masjid=["masjid","masjid_role"].includes(target)?(byId("staffAnnouncementMasjid").value||null):null;
+    const role=byId("staffAnnouncementRole").value||null, person=byId("staffAnnouncementPerson").value||null;
+    if(!title||!message){show("staffAnnouncementFeedback","Enter an announcement title and message.",true);return;}
+    if(["masjid","masjid_role"].includes(target)&&!masjid){show("staffAnnouncementFeedback","Select the target Masjid.",true);return;}
+    if(target==="individual"&&!person){show("staffAnnouncementFeedback","Select the individual staff member.",true);return;}
+    const audience=masjid?"masjid":"global";
+    const targetRole=target==="role"||target==="masjid_role"?role:null;
+    const targetUser=target==="individual"?person:null;
+    const expiry=byId("staffAnnouncementExpiry").value;
+    const btn=byId("staffAnnouncementPublish");btn.disabled=true;btn.textContent="Publishing...";
+    try{
+      const result=await rpc("raf_publish_staff_announcement",{
+        p_title:title,p_message:message,p_announcement_type:byId("staffAnnouncementType").value,
+        p_audience:audience,p_masjid_id:masjid,p_target_role:targetRole,p_target_user_id:targetUser,
+        p_expires_at:expiry?new Date(expiry+"T23:59:59").toISOString():null
+      });
+      show("staffAnnouncementFeedback",`Published successfully. ${result?.recipient_count??"Recipient snapshot created"} recipients recorded.`);
+      byId("staffAnnouncementForm").reset();updateAnnouncementTargetFields();await loadStaffAnnouncementTracking();
+    }catch(err){console.error(err);show("staffAnnouncementFeedback","Could not publish. Confirm the staff communications SQL migration is installed. "+(err.message||err),true);}
+    finally{btn.disabled=false;btn.textContent="Publish Staff Announcement";}
+  }
+  async function loadStaffAnnouncementTracking(){
+    if(!ready())return;const body=byId("staffAnnouncementRows");body.innerHTML='<tr><td colspan="5" class="empty">Loading...</td></tr>';
+    try{
+      const {data:recipients,error:re}=await db.from("announcement_recipients").select("announcement_id,recipient_user_id,delivered_at,read_at").order("delivered_at",{ascending:false}).limit(5000);
+      if(re)throw re;
+      const ids=[...new Set((recipients||[]).map(r=>r.announcement_id))];
+      if(!ids.length){body.innerHTML='<tr><td colspan="5" class="empty">No staff announcements published yet.</td></tr>';return;}
+      const {data,error}=await db.from("announcements").select("id,title,audience,target_role,target_user_id,published_at,status").in("id",ids).order("published_at",{ascending:false}).limit(100);
+      if(error)throw error;
+      body.innerHTML=(data||[]).map(a=>{const rs=(recipients||[]).filter(r=>r.announcement_id===a.id);const read=rs.filter(r=>r.read_at).length;return `<tr><td><strong>${safe(a.title)}</strong></td><td>${safe(a.target_role|| (a.target_user_id?"Individual":a.audience))}</td><td>${rs.length}</td><td>${read}</td><td>${safe(a.published_at?new Date(a.published_at).toLocaleString("en-IN"):"—")}</td></tr>`;}).join("")||'<tr><td colspan="5" class="empty">No staff announcements found.</td></tr>';
+    }catch(err){console.error(err);body.innerHTML=`<tr><td colspan="5" class="empty">Delivery tracking unavailable: ${safe(err.message||err)}. Check SQL migration and RLS.</td></tr>`;}
+  }
+  async function loadRecipientOptions(){
+    const masjidId=byId("messageMasjid").value, select=byId("messageRecipient");
+    select.innerHTML='<option value="">Select staff member</option>';
+    directory.filter(p=>p.masjid_id===masjidId).forEach(p=>{const o=document.createElement("option");o.value=p.user_id;o.textContent=`${p.full_name} · ${p.staff_role}`;select.appendChild(o);});
+  }
+  async function startConversation(e){
+    e.preventDefault();if(!requireFounder())return;clear("startConversationFeedback");
+    const masjid=byId("messageMasjid").value, recipient=byId("messageRecipient").value, message=byId("messageFirstText").value.trim();
+    if(!masjid||!recipient||!message){show("startConversationFeedback","Choose a Masjid, staff member and enter a message.",true);return;}
+    const btn=byId("startStaffConversationButton");btn.disabled=true;
+    try{await rpc("raf_start_staff_conversation",{p_masjid_id:masjid,p_other_user_id:recipient,p_message:message});show("startConversationFeedback","Conversation started.");byId("messageFirstText").value="";await loadConversations();}
+    catch(err){console.error(err);show("startConversationFeedback","Could not start conversation. Check SQL migration and messaging permissions. "+(err.message||err),true);}
+    finally{btn.disabled=false;}
+  }
+  async function loadConversations(){
+    if(!ready())return;const list=byId("staffConversationList");list.innerHTML='<div class="empty">Loading conversations...</div>';
+    try{
+      const {data,error}=await db.from("staff_conversations").select("id,masjid_id,created_by,created_at,updated_at").order("updated_at",{ascending:false}).limit(100);
+      if(error)throw error;conversations=data||[];byId("staffConversationCount").textContent=`${conversations.length} conversations`;
+      if(!conversations.length){list.innerHTML='<div class="empty">No conversations yet.</div>';return;}
+      const ids=conversations.map(c=>c.id);
+      const {data:members,error:me}=await db.from("staff_conversation_members").select("conversation_id,user_id,last_read_at").in("conversation_id",ids);
+      if(me)throw me;
+      const userIds=[...new Set((members||[]).map(m=>m.user_id))];
+      const {data:people,error:pe}=userIds.length?await db.from("profiles").select("user_id,full_name,role").in("user_id",userIds):{data:[],error:null};
+      if(pe)throw pe;const personMap=new Map((people||[]).map(p=>[p.user_id,p]));
+      const memberMap=new Map();(members||[]).forEach(m=>{if(!memberMap.has(m.conversation_id))memberMap.set(m.conversation_id,[]);memberMap.get(m.conversation_id).push(m);});
+      list.innerHTML=conversations.map(c=>{const ms=memberMap.get(c.id)||[];const other=ms.filter(m=>m.user_id!==founderUser.id).map(m=>personMap.get(m.user_id)?.full_name||"Staff member").join(", ")||"Founder oversight view";return `<button type="button" class="comm-item ${c.id===activeConversationId?"active":""}" data-conversation-id="${safe(c.id)}"><strong>${safe(other)}</strong><small>${safe(c.id.slice(0,8))} · Updated ${safe(new Date(c.updated_at||c.created_at).toLocaleString("en-IN"))}</small></button>`;}).join("");
+      if(activeConversationId&&!conversations.some(c=>c.id===activeConversationId)){activeConversationId=null;}
+    }catch(err){console.error(err);list.innerHTML=`<div class="empty">Unable to load conversations: ${safe(err.message||err)}. Check messaging tables and RLS.</div>`;}
+  }
+  async function openConversation(id){
+    if(!ready())return;activeConversationId=id;clear("staffMessageFeedback");
+    try{
+      const {data:members,error:me}=await db.from("staff_conversation_members").select("conversation_id,user_id,last_read_at").eq("conversation_id",id);if(me)throw me;activeMembers=members||[];
+      const memberIds=activeMembers.map(m=>m.user_id);
+      const {data:people,error:pe}=memberIds.length?await db.from("profiles").select("user_id,full_name,role").in("user_id",memberIds):{data:[],error:null};if(pe)throw pe;
+      const names=new Map((people||[]).map(p=>[p.user_id,p.full_name||p.role]));
+      byId("activeConversationTitle").textContent=activeMembers.map(m=>names.get(m.user_id)||"Staff member").join(" ↔ ");
+      const isParticipant=activeMembers.some(m=>m.user_id===founderUser.id);
+      byId("activeConversationMeta").textContent=isParticipant?"You are a participant":"Founder oversight · read only";
+      byId("staffReplyText").disabled=!isParticipant;byId("sendStaffReplyButton").disabled=!isParticipant;
+      const {error:readError}=await db.rpc("raf_mark_staff_conversation_read",{p_conversation_id:id});
+      if(readError && isParticipant) throw readError;
+      const {data:messages,error}=await db.from("staff_messages").select("id,conversation_id,sender_id,message_text,created_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(500);
+      if(error)throw error;activeMessages=messages||[];
+      byId("staffConversationThread").innerHTML=activeMessages.length?activeMessages.map(m=>`<div class="comm-bubble ${m.sender_id===founderUser.id?"mine":""}">${safe(m.message_text)}<small>${safe(names.get(m.sender_id)||"Staff member")} · ${safe(new Date(m.created_at).toLocaleString("en-IN"))}</small></div>`).join(""):'<div class="empty">No messages in this conversation.</div>';
+      byId("staffConversationThread").scrollTop=byId("staffConversationThread").scrollHeight;
+      await loadConversations();
+    }catch(err){console.error(err);show("staffMessageFeedback","Could not open conversation: "+(err.message||err),true);}
+  }
+  async function sendReply(e){
+    e.preventDefault();if(!requireFounder()||!activeConversationId)return;clear("staffMessageFeedback");
+    const text=byId("staffReplyText").value.trim();if(!text)return;
+    if(!activeMembers.some(m=>m.user_id===founderUser.id)){show("staffMessageFeedback","You can read this conversation but cannot reply because you are not a participant.",true);return;}
+    const btn=byId("sendStaffReplyButton");btn.disabled=true;
+    try{await rpc("raf_send_staff_message",{p_conversation_id:activeConversationId,p_message:text});byId("staffReplyText").value="";await openConversation(activeConversationId);}
+    catch(err){console.error(err);show("staffMessageFeedback","Message not sent: "+(err.message||err),true);}
+    finally{btn.disabled=false;}
+  }
+  async function init(){
+    if(!ready())return;
+    try{await loadDirectory();await loadStaffAnnouncementTracking();await loadConversations();}
+    catch(err){console.error("Staff communications initialisation:",err);}
+  }
+  byId("staffAnnouncementTarget")?.addEventListener("change",updateAnnouncementTargetFields);
+  byId("staffAnnouncementForm")?.addEventListener("submit",publishStaffAnnouncement);
+  byId("refreshStaffAnnouncements")?.addEventListener("click",loadStaffAnnouncementTracking);
+  byId("messageMasjid")?.addEventListener("change",loadRecipientOptions);
+  byId("startStaffConversationForm")?.addEventListener("submit",startConversation);
+  byId("staffConversationList")?.addEventListener("click",e=>{const b=e.target.closest("[data-conversation-id]");if(b)openConversation(b.dataset.conversationId);});
+  byId("staffMessageReplyForm")?.addEventListener("submit",sendReply);
+  byId("refreshStaffMessages")?.addEventListener("click",async()=>{try{await loadDirectory();await loadConversations();if(activeConversationId)await openConversation(activeConversationId);}catch(e){show("staffMessageFeedback",e.message||String(e),true);}});
+  updateAnnouncementTargetFields();
+  const priorShowView=window.showView;
+  if(typeof priorShowView==="function")window.showView=function(id,...args){const result=priorShowView.call(this,id,...args);if((id==="announcements"||id==="staffMessages")&&ready())init();return result;};
+  if(ready())init();
+})();
 
 /* =========================================================
    RIJAL AL-FAJR — CERTIFICATE MANAGEMENT
