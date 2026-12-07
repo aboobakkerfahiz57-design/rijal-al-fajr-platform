@@ -1209,6 +1209,9 @@ function printRafReceipt(payment){
  const refunded=adjustments.filter(a=>a.adjustment_type==="refund"||a.adjustment_type==="void").reduce((s,a)=>s+Number(a.amount_paise||0),0);
  const w=window.open("","_blank","width=760,height=800");if(!w){alert("Allow pop-ups to print the receipt.");return;}
  w.document.write(`<!doctype html><html><head><title>Receipt ${escapeHTML(payment.receipt_number)}</title><style>body{font:14px Arial;padding:36px;color:#18382d}.receipt{max-width:620px;margin:auto;border:2px solid #c9a653;padding:30px}h1{text-align:center;color:#073d30}small{color:#68776e}.line{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:12px 0}.total{font-size:22px;font-weight:bold}.foot{margin-top:30px;text-align:center;color:#68776e}@media print{button{display:none}}</style></head><body><div class="receipt"><h1>RIJAL AL-FAJR</h1><p style="text-align:center">Membership Fee Receipt</p><div class="line"><b>Receipt No.</b><span>${escapeHTML(payment.receipt_number)}</span></div><div class="line"><b>Date</b><span>${escapeHTML(formatDate(payment.recorded_at))}</span></div><div class="line"><b>Participant</b><span>${escapeHTML(participant.full_name||"—")}</span></div><div class="line"><b>Membership Code</b><span>${escapeHTML(member.membership_code||"—")}</span></div><div class="line"><b>Masjid</b><span>${escapeHTML(masjid.masjid_name||"—")}</span></div><div class="line"><b>Guardian</b><span>${escapeHTML(guardian.full_name||"—")}</span></div><div class="line"><b>Payment Method</b><span>${escapeHTML(payment.payment_method.toUpperCase())}</span></div><div class="line"><b>Original Amount</b><span>₹${(Number(payment.amount_paise)/100).toFixed(2)}</span></div><div class="line"><b>Refunded / Voided</b><span>₹${(refunded/100).toFixed(2)}</span></div><div class="line total"><b>Net Received</b><span>₹${((Number(payment.amount_paise)-refunded)/100).toFixed(2)}</span></div><p class="foot">Recorded by authorised Rijal Al-Fajr Founder.<br>This receipt confirms the recorded payment only.</p><button onclick="window.print()">Print / Save as PDF</button></div>
+</div></body></html>`);
+w.document.close();
+}
 <script>
 /* =========================================================
    RIJAL AL-FAJR — FOUNDER STAFF MANAGEMENT
@@ -1435,7 +1438,7 @@ function printRafReceipt(payment){
 })();
 </script>
 
-</body></html>`);w.document.close();}
+
 
 
 $("memberRegistrationForm").addEventListener("submit",async e=>{
