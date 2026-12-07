@@ -113,6 +113,16 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
 .cert-signature{max-width:190px;max-height:75px;object-fit:contain}
 .cert-issued{white-space:nowrap}
 
+
+/* Staff Management additions */
+.staff-password-box{display:none;margin-top:14px;padding:15px;border:1px solid #ead8ad;background:#fff8e8;border-radius:7px}
+.staff-password-box strong{color:#785d26}
+.staff-password-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px}
+.staff-password-row code{padding:10px 12px;background:#fff;border:1px solid #ead8ad;border-radius:5px;font-size:13px;letter-spacing:.5px;overflow-wrap:anywhere}
+.staff-actions{display:flex;gap:6px;flex-wrap:wrap}
+.staff-actions .btn{padding:7px 9px}
+.staff-role{font-size:9px;font-weight:bold;text-transform:capitalize}
+
 </style>
 </head>
 <body>
@@ -735,10 +745,14 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
 
 <section class="view" id="staff">
   <div class="page-title">
-    <div><h1>Staff Management</h1><p>Review authorised staff across approved Masjids.</p></div>
+    <div><h1>Staff Management</h1><p>Create and manage authorised staff accounts across approved Masjids.</p></div>
     <button class="btn btn-outline" id="refreshStaff">↻ Refresh</button>
   </div>
-  <div class="notice">Staff invitations are handled by the secure manage-masjid-staff Edge Function. This page will display staff records and invitation controls only after the function integration is verified.</div>
+  <div class="notice">
+    Founder-only staff administration. Create accounts for Masjid Presidents, Imams and Volunteers.
+    Staff accounts use email and password login on the separate staff portal. A temporary password is shown only once after account creation.
+    Never share passwords in announcements or group messages.
+  </div>
   <div class="stats">
     <div class="stat"><span class="stat-label">Total Staff</span><div class="stat-number" id="staffTotal">—</div></div>
     <div class="stat"><span class="stat-label">Presidents</span><div class="stat-number" id="staffPresidents">—</div></div>
@@ -746,10 +760,43 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
     <div class="stat"><span class="stat-label">Volunteers</span><div class="stat-number" id="staffVolunteers">—</div></div>
   </div>
   <div class="panel">
-    <div class="panel-head"><h3>Authorised Masjid Staff</h3><input class="search" id="staffSearch" placeholder="Search staff or Masjid..."></div>
+    <div class="panel-head"><h3>Create Staff Account</h3><span>Founder entry only</span></div>
+    <form id="staffCreateForm">
+      <div class="form-grid">
+        <div class="field"><label>Staff full name *</label><input id="staffCreateName" required maxlength="120" autocomplete="name" placeholder="Enter full name"></div>
+        <div class="field"><label>Email / Login ID *</label><input id="staffCreateEmail" type="email" required maxlength="254" autocomplete="off" placeholder="staff@example.com"></div>
+        <div class="field"><label>Approved Masjid *</label><select id="staffCreateMasjid" required><option value="">Loading approved Masjids...</option></select></div>
+        <div class="field"><label>Staff role *</label>
+          <select id="staffCreateRole" required>
+            <option value="">Select role</option>
+            <option value="president">Masjid President</option>
+            <option value="imam">Imam</option>
+            <option value="volunteer">Volunteer</option>
+          </select>
+        </div>
+      </div>
+      <p class="help" style="margin:12px 0">The secure server function creates the Supabase Auth account, profile and Masjid assignment. The Founder never chooses or stores a permanent staff password.</p>
+      <button class="btn btn-gold" id="staffCreateButton" type="submit">Create Staff Account</button>
+      <div class="message" id="staffCreateMessage"></div>
+      <div class="staff-password-box" id="staffTemporaryPasswordBox" aria-live="polite">
+        <strong>Account created — temporary password</strong>
+        <p class="help" style="margin-top:6px">Copy this password and deliver it privately to the staff member. It will not be shown again after you leave this section or refresh the page.</p>
+        <div class="staff-password-row"><code id="staffTemporaryPassword"></code><button type="button" class="btn btn-outline" id="copyStaffTemporaryPassword">Copy password</button></div>
+        <p class="help" id="staffCreatedAccountInfo" style="margin-top:8px"></p>
+      </div>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Authorised Masjid Staff</h3><input class="search" id="staffSearch" placeholder="Search staff, email or Masjid..."></div>
     <div id="staffMessage" class="section-note">Staff records will load here.</div>
-    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Masjid</th><th>Role</th><th>Active</th><th>Joined</th></tr></thead>
-    <tbody id="staffRows"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Masjid</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+    <tbody id="staffRows"><tr><td colspan="7" class="empty">Open Staff Management to load records.</td></tr></tbody></table></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Staff Access Rules</h3></div>
+    <p class="section-note"><strong>Founder:</strong> creates and manages all staff accounts, assignments and access.</p>
+    <p class="section-note"><strong>President:</strong> may register participants and handle attendance for their assigned Masjid.</p>
+    <p class="section-note"><strong>Imam and Volunteer:</strong> attendance access only for their assigned Masjid. They cannot register participants or manage staff.</p>
   </div>
 </section>
 
@@ -1161,7 +1208,234 @@ function printRafReceipt(payment){
  const adjustments=payment.adjustments||[];
  const refunded=adjustments.filter(a=>a.adjustment_type==="refund"||a.adjustment_type==="void").reduce((s,a)=>s+Number(a.amount_paise||0),0);
  const w=window.open("","_blank","width=760,height=800");if(!w){alert("Allow pop-ups to print the receipt.");return;}
- w.document.write(`<!doctype html><html><head><title>Receipt ${escapeHTML(payment.receipt_number)}</title><style>body{font:14px Arial;padding:36px;color:#18382d}.receipt{max-width:620px;margin:auto;border:2px solid #c9a653;padding:30px}h1{text-align:center;color:#073d30}small{color:#68776e}.line{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:12px 0}.total{font-size:22px;font-weight:bold}.foot{margin-top:30px;text-align:center;color:#68776e}@media print{button{display:none}}</style></head><body><div class="receipt"><h1>RIJAL AL-FAJR</h1><p style="text-align:center">Membership Fee Receipt</p><div class="line"><b>Receipt No.</b><span>${escapeHTML(payment.receipt_number)}</span></div><div class="line"><b>Date</b><span>${escapeHTML(formatDate(payment.recorded_at))}</span></div><div class="line"><b>Participant</b><span>${escapeHTML(participant.full_name||"—")}</span></div><div class="line"><b>Membership Code</b><span>${escapeHTML(member.membership_code||"—")}</span></div><div class="line"><b>Masjid</b><span>${escapeHTML(masjid.masjid_name||"—")}</span></div><div class="line"><b>Guardian</b><span>${escapeHTML(guardian.full_name||"—")}</span></div><div class="line"><b>Payment Method</b><span>${escapeHTML(payment.payment_method.toUpperCase())}</span></div><div class="line"><b>Original Amount</b><span>₹${(Number(payment.amount_paise)/100).toFixed(2)}</span></div><div class="line"><b>Refunded / Voided</b><span>₹${(refunded/100).toFixed(2)}</span></div><div class="line total"><b>Net Received</b><span>₹${((Number(payment.amount_paise)-refunded)/100).toFixed(2)}</span></div><p class="foot">Recorded by authorised Rijal Al-Fajr Founder.<br>This receipt confirms the recorded payment only.</p><button onclick="window.print()">Print / Save as PDF</button></div></body></html>`);w.document.close();}
+ w.document.write(`<!doctype html><html><head><title>Receipt ${escapeHTML(payment.receipt_number)}</title><style>body{font:14px Arial;padding:36px;color:#18382d}.receipt{max-width:620px;margin:auto;border:2px solid #c9a653;padding:30px}h1{text-align:center;color:#073d30}small{color:#68776e}.line{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:12px 0}.total{font-size:22px;font-weight:bold}.foot{margin-top:30px;text-align:center;color:#68776e}@media print{button{display:none}}</style></head><body><div class="receipt"><h1>RIJAL AL-FAJR</h1><p style="text-align:center">Membership Fee Receipt</p><div class="line"><b>Receipt No.</b><span>${escapeHTML(payment.receipt_number)}</span></div><div class="line"><b>Date</b><span>${escapeHTML(formatDate(payment.recorded_at))}</span></div><div class="line"><b>Participant</b><span>${escapeHTML(participant.full_name||"—")}</span></div><div class="line"><b>Membership Code</b><span>${escapeHTML(member.membership_code||"—")}</span></div><div class="line"><b>Masjid</b><span>${escapeHTML(masjid.masjid_name||"—")}</span></div><div class="line"><b>Guardian</b><span>${escapeHTML(guardian.full_name||"—")}</span></div><div class="line"><b>Payment Method</b><span>${escapeHTML(payment.payment_method.toUpperCase())}</span></div><div class="line"><b>Original Amount</b><span>₹${(Number(payment.amount_paise)/100).toFixed(2)}</span></div><div class="line"><b>Refunded / Voided</b><span>₹${(refunded/100).toFixed(2)}</span></div><div class="line total"><b>Net Received</b><span>₹${((Number(payment.amount_paise)-refunded)/100).toFixed(2)}</span></div><p class="foot">Recorded by authorised Rijal Al-Fajr Founder.<br>This receipt confirms the recorded payment only.</p><button onclick="window.print()">Print / Save as PDF</button></div>
+<script>
+/* =========================================================
+   RIJAL AL-FAJR — FOUNDER STAFF MANAGEMENT
+   Secure backend contract: manage-masjid-staff Edge Function.
+   No Supabase service-role key is ever used in this browser.
+   ========================================================= */
+(() => {
+  "use strict";
+  const el = (id) => document.getElementById(id);
+  let staffRecords = [];
+  let temporaryPasswordVisible = false;
+
+  const staffMessage = (message, type = "success") => {
+    const node = el("staffMessage");
+    if (!node) return;
+    node.textContent = message;
+    node.className = "section-note " + (type === "error" ? "message error" : "");
+  };
+  const formMessage = (message, type = "success") => {
+    const node = el("staffCreateMessage");
+    if (!node) return;
+    node.textContent = message;
+    node.className = "message " + type;
+    node.style.display = "block";
+  };
+  const hideTemporaryPassword = () => {
+    const box = el("staffTemporaryPasswordBox");
+    const password = el("staffTemporaryPassword");
+    if (box) box.style.display = "none";
+    if (password) password.textContent = "";
+    temporaryPasswordVisible = false;
+  };
+  const isFounderReady = () =>
+    typeof founderUser !== "undefined" && !!founderUser &&
+    typeof founderProfile !== "undefined" && founderProfile?.role === "founder" &&
+    founderProfile?.is_active === true && typeof db !== "undefined";
+
+  async function callStaffFunction(payload) {
+    if (!isFounderReady()) throw new Error("Active Founder login is required.");
+    const { data, error } = await db.functions.invoke("manage-masjid-staff", { body: payload });
+    if (error) {
+      let detail = error.message || "Staff service request failed.";
+      try {
+        const response = error.context;
+        if (response && typeof response.json === "function") {
+          const body = await response.json();
+          detail = body.error || body.message || detail;
+        }
+      } catch (_) {}
+      throw new Error(detail);
+    }
+    if (data?.success === false) throw new Error(data.message || data.error || "The server rejected the request.");
+    return data;
+  }
+
+  function approvedMasjidOptions() {
+    const select = el("staffCreateMasjid");
+    if (!select) return;
+    const rows = Array.isArray(masjidRecords) ? masjidRecords.filter(m => m.application_status === "approved") : [];
+    const previous = select.value;
+    select.innerHTML = '<option value="">Select approved Masjid</option>' +
+      rows.map(m => `<option value="${escapeHTML(m.id)}">${escapeHTML(m.masjid_name)}${m.taluk ? " — " + escapeHTML(m.taluk) : ""}</option>`).join("");
+    if (rows.some(m => String(m.id) === previous)) select.value = previous;
+    if (!rows.length) select.innerHTML = '<option value="">No approved Masjid found — approve a Masjid first</option>';
+  }
+
+  function normaliseStaffRows(data) {
+    const rows = data?.staff ?? data?.data?.staff ?? data?.records ?? data?.data ?? [];
+    if (!Array.isArray(rows)) throw new Error("Staff service returned an unexpected list format.");
+    return rows;
+  }
+
+  function renderStaff() {
+    const q = (el("staffSearch")?.value || "").trim().toLowerCase();
+    const filtered = staffRecords.filter(s => [
+      s.full_name, s.name, s.email, s.masjid_name, s.masjid?.masjid_name, s.staff_role, s.role
+    ].join(" ").toLowerCase().includes(q));
+    el("staffTotal").textContent = staffRecords.length;
+    el("staffPresidents").textContent = staffRecords.filter(s => (s.staff_role || s.role) === "president").length;
+    el("staffImams").textContent = staffRecords.filter(s => (s.staff_role || s.role) === "imam").length;
+    el("staffVolunteers").textContent = staffRecords.filter(s => (s.staff_role || s.role) === "volunteer").length;
+
+    if (!filtered.length) {
+      el("staffRows").innerHTML = `<tr><td colspan="7" class="empty">${staffRecords.length ? "No matching staff." : "No staff accounts have been created yet."}</td></tr>`;
+      return;
+    }
+    el("staffRows").innerHTML = filtered.map(s => {
+      const active = s.is_active === true;
+      const role = s.staff_role || s.role || "—";
+      const masjid = s.masjid_name || s.masjid?.masjid_name || "—";
+      const id = s.staff_id || s.id || s.user_id;
+      return `<tr>
+        <td><strong>${escapeHTML(s.full_name || s.name || "—")}</strong></td>
+        <td>${escapeHTML(s.email || "—")}</td>
+        <td>${escapeHTML(masjid)}</td>
+        <td><span class="staff-role">${escapeHTML(role)}</span></td>
+        <td>${active ? '<span class="status green">Active</span>' : '<span class="status grey">Inactive</span>'}</td>
+        <td>${escapeHTML(formatDate(s.created_at || s.joined_at))}</td>
+        <td><div class="staff-actions">
+          <button class="btn btn-outline" data-staff-action="toggle" data-staff-id="${escapeHTML(id)}" data-active="${active ? "true" : "false"}">${active ? "Suspend" : "Reactivate"}</button>
+        </div></td>
+      </tr>`;
+    }).join("");
+  }
+
+  async function loadStaff() {
+    if (!isFounderReady()) return;
+    el("staffRows").innerHTML = '<tr><td colspan="7" class="empty">Loading staff records...</td></tr>';
+    staffMessage("Connecting to secure staff management service...");
+    try {
+      const result = await callStaffFunction({ action: "list_staff" });
+      staffRecords = normaliseStaffRows(result);
+      renderStaff();
+      staffMessage(`${staffRecords.length} staff account(s) loaded.`);
+    } catch (error) {
+      console.error("Staff list load failed:", error);
+      staffRecords = [];
+      renderStaff();
+      staffMessage("Could not load staff: " + error.message, "error");
+    }
+  }
+
+  async function createStaff(event) {
+    event.preventDefault();
+    hideTemporaryPassword();
+    if (!isFounderReady()) { formMessage("Active Founder login is required.", "error"); return; }
+    const button = el("staffCreateButton");
+    const name = el("staffCreateName").value.trim();
+    const email = el("staffCreateEmail").value.trim().toLowerCase();
+    const masjidId = el("staffCreateMasjid").value;
+    const role = el("staffCreateRole").value;
+    if (!name || !email || !masjidId || !["president", "imam", "volunteer"].includes(role)) {
+      formMessage("Complete all required fields and select an approved Masjid.", "error"); return;
+    }
+    button.disabled = true; button.textContent = "Creating secure account...";
+    try {
+      const result = await callStaffFunction({
+        action: "create_staff",
+        full_name: name,
+        email,
+        masjid_id: masjidId,
+        staff_role: role
+      });
+      const password = result?.temporary_password || result?.data?.temporary_password;
+      const returnedEmail = result?.email || result?.data?.email || email;
+      if (!password) throw new Error("The account request completed but no temporary password was returned. Check the staff list before retrying to avoid creating a duplicate account.");
+      el("staffTemporaryPassword").textContent = password;
+      el("staffCreatedAccountInfo").textContent = `Login email: ${returnedEmail} · Role: ${role} · Deliver this password privately.`;
+      el("staffTemporaryPasswordBox").style.display = "block";
+      temporaryPasswordVisible = true;
+      formMessage("Staff account created successfully. Copy the temporary password now.", "success");
+      el("staffCreateForm").reset();
+      approvedMasjidOptions();
+      await loadStaff();
+    } catch (error) {
+      console.error("Staff account creation failed:", error);
+      formMessage("Account not confirmed: " + error.message, "error");
+    } finally {
+      button.disabled = false; button.textContent = "Create Staff Account";
+    }
+  }
+
+  async function changeStaffStatus(id, currentlyActive) {
+    if (!id) return;
+    const action = currentlyActive ? "suspend_staff" : "reactivate_staff";
+    const promptText = currentlyActive
+      ? "Suspend this staff member's access? They will no longer be able to use the staff portal."
+      : "Reactivate this staff member's access?";
+    if (!confirm(promptText)) return;
+    try {
+      await callStaffFunction({ action, staff_id: id });
+      staffMessage(currentlyActive ? "Staff access suspended." : "Staff access reactivated.");
+      await loadStaff();
+    } catch (error) {
+      staffMessage("Could not update staff access: " + error.message, "error");
+    }
+  }
+
+  el("staffCreateForm")?.addEventListener("submit", createStaff);
+  el("refreshStaff")?.addEventListener("click", loadStaff);
+  el("staffSearch")?.addEventListener("input", renderStaff);
+  el("staffRows")?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-staff-action='toggle']");
+    if (!button) return;
+    changeStaffStatus(button.dataset.staffId, button.dataset.active === "true");
+  });
+  el("copyStaffTemporaryPassword")?.addEventListener("click", async () => {
+    if (!temporaryPasswordVisible) return;
+    const password = el("staffTemporaryPassword").textContent;
+    try {
+      await navigator.clipboard.writeText(password);
+      formMessage("Temporary password copied. Deliver it privately to the staff member.", "success");
+    } catch (_) {
+      formMessage("Clipboard access was blocked. Select and copy the password manually.", "error");
+    }
+  });
+
+  // Load on opening the Staff Management navigation item.
+  if (typeof window.showView === "function") {
+    const previousShowView = window.showView;
+    window.showView = function(viewId, ...args) {
+      const result = previousShowView.call(this, viewId, ...args);
+      if (viewId === "staff" && isFounderReady()) {
+        approvedMasjidOptions();
+        hideTemporaryPassword();
+        loadStaff();
+      }
+      return result;
+    };
+  }
+
+  // Populate Masjid choices after the existing Founder dashboard loads applications.
+  const previousVerifyFounder = window.verifyFounder;
+  if (typeof previousVerifyFounder === "function") {
+    window.verifyFounder = async function(...args) {
+      const result = await previousVerifyFounder.apply(this, args);
+      if (result) approvedMasjidOptions();
+      return result;
+    };
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hideTemporaryPassword();
+  });
+})();
+</script>
+
+</body></html>`);w.document.close();}
 
 
 $("memberRegistrationForm").addEventListener("submit",async e=>{
