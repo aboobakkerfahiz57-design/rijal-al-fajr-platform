@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073d30">
+<meta name="referrer" content="no-referrer">
+<title>Staff Portal | RIJAL AL-FAJR</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--green:#073d30;--green2:#105640;--gold:#c9a653;--ink:#19382d;--muted:#7b8980;--line:#e8ebe5;--bg:#f4f6f2;--red:#a43f3f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',Arial,sans-serif}
+button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.hidden{display:none!important}
+.auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#073d30,#105640)}
+.auth-card{width:100%;max-width:420px;background:#fff;padding:32px;border-radius:14px;box-shadow:0 20px 60px #0003}
+.logo{width:76px;height:76px;object-fit:contain;display:block;margin:0 auto 15px}.auth-card h1{text-align:center;font:700 27px 'Playfair Display';color:var(--green);margin:0}
+.subtitle{text-align:center;color:var(--muted);font-size:11px;letter-spacing:1.5px;margin:8px 0 24px}
+.field{margin:15px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:7px}
+.field input{width:100%;padding:13px;border:1px solid #dfe5dd;border-radius:7px;font-size:13px}
+.btn{display:inline-block;border:0;border-radius:7px;padding:12px 16px;background:var(--green);color:#fff;font-size:12px;font-weight:700;text-decoration:none}
+.btn.gold{background:var(--gold);color:#20372b}.btn.light{background:#edf1ec;color:var(--green)}.btn.full{width:100%;margin-top:8px}
+.message{padding:12px;border-radius:7px;font-size:12px;line-height:1.6;margin-top:13px;overflow-wrap:anywhere}
+.message.error{background:#fceaea;color:var(--red)}.message.success{background:#eaf5ed;color:#24623b}.message.info{background:#fff7e5;color:#785d26}
+.auth-error{display:none}.auth-help{text-align:center;color:var(--muted);font-size:10px;line-height:1.7;margin-top:20px}
+#appShell{display:none;min-height:100vh}.topbar{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:0 max(20px,calc((100vw - 1120px)/2));gap:12px}
+.brand{display:flex;align-items:center;gap:10px}.brand img{width:43px;height:43px;object-fit:contain}.brand strong{font:700 15px 'Playfair Display';color:var(--green)}.brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:1.3px;margin-top:3px}
+.top-right{display:flex;align-items:center;gap:10px}.role-pill{padding:7px 11px;background:#e7f4ec;color:#247047;border-radius:20px;font-size:10px;font-weight:700;text-transform:capitalize}
+main{width:min(100% - 28px,1080px);margin:28px auto 50px}.welcome{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:20px}.welcome h1{font:600 29px 'Playfair Display';color:var(--green);margin:0}.welcome p{font-size:12px;color:var(--muted);margin:7px 0 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:17px}.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:19px;box-shadow:0 5px 22px #14233708;min-width:0;margin-bottom:17px}
+.stat-label{font-size:10px;color:var(--muted)}.stat-value{font:600 21px 'Playfair Display';color:var(--green);margin-top:8px;overflow-wrap:anywhere}
+.card h2{font:600 18px 'Playfair Display';color:var(--green);margin:0 0 8px}.muted{font-size:12px;color:var(--muted);line-height:1.65}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}
+.announcement{padding:15px 0;border-top:1px solid var(--line)}.announcement:first-child{border-top:0;padding-top:0}.announcement h3{font-size:14px;color:var(--green);margin:0 0 6px}.announcement p{font-size:12px;line-height:1.7;color:#52645a;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.meta{font-size:10px;color:var(--muted);margin-top:8px}
+.empty{padding:22px 8px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}.loading{padding:24px;text-align:center;color:var(--muted);font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:10px;padding:20px}
+@media(max-width:700px){.topbar{padding:0 14px}.brand strong{font-size:13px}.grid{grid-template-columns:1fr 1fr}.welcome{flex-direction:column}.welcome h1{font-size:25px}.auth-card{padding:25px 20px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.top-right{gap:5px}.role-pill{font-size:9px;padding:6px 8px}.btn{padding:10px 11px}}
+</style>
+</head>
+<body>
+<section class="auth-screen" id="loginScreen">
+  <div class="auth-card">
+    <img class="logo" src="Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png" alt="Rijal Al-Fajr logo">
+    <h1>Staff Login</h1><p class="subtitle">RIJAL AL-FAJR · STAFF PORTAL</p>
+    <div id="loginError" class="message error auth-error" role="alert"></div>
+    <form id="loginForm">
+      <div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required placeholder="Your staff email"></div>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Your password"></div>
+      <button class="btn full" id="loginButton" type="submit">Secure Staff Login</button>
+    </form>
+    <p class="auth-help">Access is restricted to active staff accounts created by the Founder.<br>For login help, contact your Founder.</p>
+  </div>
+</section>
+<div id="appShell">
+<header class="topbar">
+  <div class="brand"><img src="Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png" alt=""><div><strong>RIJAL AL-FAJR</strong><small>STAFF PORTAL</small></div></div>
+  <div class="top-right"><span id="rolePill" class="role-pill">Staff</span><button id="logoutButton" class="btn light">Sign out</button></div>
+</header>
+<main>
+  <div class="welcome"><div><h1 id="welcomeTitle">Welcome</h1><p>Secure staff workspace · Dakshina Kannada</p></div><button id="refreshButton" class="btn light">↻ Refresh</button></div>
+  <div id="portalMessage" class="message info">Loading your staff profile and Masjid assignment...</div>
+  <section class="grid">
+    <div class="card"><div class="stat-label">STAFF MEMBER</div><div class="stat-value" id="staffName">—</div></div>
+    <div class="card"><div class="stat-label">ASSIGNED MASJID</div><div class="stat-value" id="masjidName">—</div></div>
+    <div class="card"><div class="stat-label">ACCOUNT STATUS</div><div class="stat-value" id="accountStatus">—</div></div>
+  </section>
+  <section class="card">
+    <h2>Your Staff Access</h2><p class="muted" id="roleDescription">Your permissions are determined by your assigned staff role.</p>
+    <div class="actions"><a class="btn" href="attendance.html">Open Attendance Portal</a></div>
+    <p class="muted" id="registrationNote" style="margin-top:12px"></p>
+  </section>
+  <section class="card">
+    <div class="section-head"><h2>Founder Announcements</h2><span class="muted" id="announcementCount"></span></div>
+    <div id="announcements"><div class="loading">Loading announcements...</div></div>
+  </section>
+  <section class="card">
+    <h2>Account Information</h2><p class="muted" id="accountInfo">Your account details will appear here.</p>
+  </section>
+</main>
+<footer>RIJAL AL-FAJR MANGALORE · SECURE STAFF PORTAL</footer>
+</div>
+<script>
+"use strict";
+const SUPABASE_URL="https://ntfuwhobzjwkruqwnhnv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_ZJdGVRHdyFGljUN-UkTMvQ_c8jNu5h6";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+let currentUser=null,currentProfile=null,currentStaff=null,currentMasjid=null,loadingPortal=false;
+function setMessage(text,type="info"){const n=$("portalMessage");n.textContent=text;n.className="message "+type;}
+function showLogin(message=""){$("appShell").style.display="none";$("loginScreen").style.display="flex";$("loginError").textContent=message;$("loginError").style.display=message?"block":"none";}
+function showPortal(){$("loginScreen").style.display="none";$("appShell").style.display="block";}
+function niceRole(role){return({masjid_president:"Masjid President",president:"Masjid President",imam:"Imam",volunteer:"Volunteer"})[role]||String(role||"Staff");}
+function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function formatDate(v){if(!v)return"—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});}
+function clearPortalData(){currentUser=currentProfile=currentStaff=currentMasjid=null;$("announcements").innerHTML='<div class="empty">Sign in to view announcements.</div>';}
+async function loadAnnouncements(){
+ $("announcements").innerHTML='<div class="loading">Loading Founder announcements...</div>';
+ try{
+  const now=new Date().toISOString();
+  const {data,error}=await db.from("announcements").select("id,masjid_id,title,message,announcement_type,audience,status,published_at,expires_at,created_at")
+   .eq("status","published").or("audience.eq.global,masjid_id.eq."+currentMasjid.id)
+   .or("expires_at.is.null,expires_at.gte."+now).order("published_at",{ascending:false,nullsFirst:false}).limit(30);
+  if(error)throw error;
+  const rows=data||[];$("announcementCount").textContent=rows.length+" announcement(s)";
+  if(!rows.length){$("announcements").innerHTML='<div class="empty">There are no current announcements from the Founder.</div>';return;}
+  $("announcements").innerHTML=rows.map(a=>'<article class="announcement"><h3>'+escapeHTML(a.title)+'</h3><p>'+escapeHTML(a.message)+'</p><div class="meta">'+escapeHTML(a.announcement_type||"Announcement")+" · "+escapeHTML(formatDate(a.published_at||a.created_at))+'</div></article>').join("");
+ }catch(e){console.error(e);$("announcementCount").textContent="";$("announcements").innerHTML='<div class="message error">Announcements could not be loaded: '+escapeHTML(e.message)+'</div>';}
+}
+async function loadPortal(){
+ if(loadingPortal)return;loadingPortal=true;setMessage("Verifying your staff profile and Masjid assignment...");
+ try{
+  const {data:sd,error:se}=await db.auth.getSession();if(se)throw se;
+  const session=sd.session;if(!session?.user){clearPortalData();showLogin();return;}currentUser=session.user;
+  const {data:profile,error:pe}=await db.from("profiles").select("user_id,full_name,email,phone,role,is_active,created_at").eq("user_id",currentUser.id).maybeSingle();
+  if(pe)throw pe;
+  if(!profile||profile.is_active!==true||!["masjid_president","imam","volunteer"].includes(profile.role)){
+   await db.auth.signOut();throw new Error("Access denied. An active Rijal Al-Fajr staff account is required.");
+  }currentProfile=profile;
+  const {data:staffRows,error:staffError}=await db.from("masjid_staff").select("id,masjid_id,user_id,staff_role,is_active,created_at").eq("user_id",currentUser.id).eq("is_active",true);
+  if(staffError)throw staffError;
+  if(!staffRows||staffRows.length!==1){await db.auth.signOut();throw new Error(staffRows?.length?"More than one active Masjid assignment was found. Contact the Founder.":"No active Masjid assignment was found. Contact the Founder.");}
+  currentStaff=staffRows[0];
+  const matches=(profile.role==="masjid_president"&&currentStaff.staff_role==="president")||(profile.role==="imam"&&currentStaff.staff_role==="imam")||(profile.role==="volunteer"&&currentStaff.staff_role==="volunteer");
+  if(!matches){await db.auth.signOut();throw new Error("Your profile role and Masjid staff role do not match. Contact the Founder.");}
+  const {data:masjid,error:me}=await db.from("masjids").select("id,masjid_name,application_status").eq("id",currentStaff.masjid_id).maybeSingle();
+  if(me)throw me;if(!masjid||masjid.application_status!=="approved"){await db.auth.signOut();throw new Error("Your assigned Masjid is unavailable or not approved.");}
+  currentMasjid=masjid;showPortal();
+  $("welcomeTitle").textContent="Welcome, "+(profile.full_name||"Staff Member");
+  $("rolePill").textContent=niceRole(currentStaff.staff_role);$("staffName").textContent=profile.full_name||"Staff Member";
+  $("masjidName").textContent=masjid.masjid_name;$("accountStatus").textContent="Active";
+  $("roleDescription").textContent=currentStaff.staff_role==="president"?"Masjid President: attendance access and participant registration permissions for your assigned Masjid. Staff management remains Founder-only.":currentStaff.staff_role==="imam"?"Imam: attendance access for your assigned Masjid only. Participant registration and staff management are not permitted.":"Volunteer: attendance access for your assigned Masjid only. Participant registration and staff management are not permitted.";
+  $("registrationNote").textContent=currentStaff.staff_role==="president"?"Participant registration is reserved for the President and Founder. The registration workflow will be connected here after its staff-side permissions are verified.":"Your account cannot register participants or manage staff.";
+  $("accountInfo").textContent="Email: "+(profile.email||currentUser.email||"—")+" · Role: "+niceRole(currentStaff.staff_role)+" · Joined: "+formatDate(currentStaff.created_at);
+  setMessage("Staff login verified. Your active Masjid assignment is "+masjid.masjid_name+".","success");await loadAnnouncements();
+ }catch(e){console.error("Staff portal:",e);if($("appShell").style.display==="none")showLogin(e.message||"Unable to load staff account.");else setMessage(e.message||"Unable to load staff account.","error");}
+ finally{loadingPortal=false;}
+}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("loginButton");b.disabled=true;b.textContent="Verifying...";$("loginError").style.display="none";try{const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;$("password").value="";await loadPortal();}catch(err){console.error(err);showLogin(err.message||"Login failed.");}finally{b.disabled=false;b.textContent="Secure Staff Login";}});
+$("logoutButton").addEventListener("click",async()=>{if(!confirm("Sign out of the Rijal Al-Fajr Staff Portal?"))return;const {error}=await db.auth.signOut();if(error){setMessage(error.message,"error");return;}clearPortalData();showLogin();});
+$("refreshButton").addEventListener("click",loadPortal);
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){clearPortalData();showLogin();}else if(event==="TOKEN_REFRESHED"&&session?.user)currentUser=session.user;});
+(async()=>{const {data,error}=await db.auth.getSession();if(error){showLogin("Unable to restore session. Please sign in again.");return;}if(data.session)await loadPortal();else showLogin();})();
+</script>
+</body>
+</html>
