@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2d">
+<title>Rijal Al-Fajr | Attendance QR Generator</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--navy:#101b2d;--gold:#c7a45b;--bg:#f3f5f8;--muted:#687386;--line:#e3e8ef;--green:#137b55;--red:#b8323b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--navy);font:15px Arial,sans-serif}
+header{background:var(--navy);color:white;padding:18px 22px}header small{display:block;color:var(--gold);font-size:11px;letter-spacing:1.5px;margin-top:5px}
+main{width:min(100% - 28px,760px);margin:26px auto}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 5px 22px #1423370a}
+h1{font-size:24px;margin:0 0 8px}h2{font-size:18px;margin:0 0 10px}.muted{color:var(--muted);font-size:13px;line-height:1.55}
+label{display:block;font-weight:bold;font-size:13px;margin:15px 0 7px}
+select,input{width:100%;padding:13px;border:1px solid var(--line);border-radius:9px;font:inherit;background:white}
+button{border:0;border-radius:9px;padding:13px 16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.primary{background:var(--navy);color:white}.gold{background:var(--gold);color:#171717}.light{background:#edf1f6;color:var(--navy)}.full{width:100%;margin-top:13px}
+.msg{padding:12px;border-radius:9px;background:#edf1f6;margin-top:12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.ok{background:#e7f7ef;color:#126844}.err{background:#fff0f0;color:#a82e37}.warn{background:#fff7e7;color:#805b12}
+.hidden{display:none!important}.qrwrap{display:flex;justify-content:center;padding:20px;background:#fff;border:1px dashed var(--line);border-radius:12px;margin:16px auto;max-width:300px;min-height:260px;align-items:center}
+#qr img,#qr canvas{max-width:100%;height:auto!important}
+.actions{display:flex;gap:10px}.actions>*{flex:1}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+@media(max-width:520px){.card{padding:16px}.actions{flex-direction:column}}
+</style>
+</head>
+<body>
+<header><b>RIJAL AL-FAJR</b><small>FOUNDER · ATTENDANCE QR GENERATOR</small></header>
+<main>
+<section class="card">
+<h1>Generate Attendance QR</h1>
+<p class="muted">Generate a separate, permanent Attendance QR for an approved Rijal Al-Fajr membership. This is not the participant profile QR and is not the NFC card UID.</p>
+<div id="authStatus" class="msg">Checking your Founder login...</div>
+<div id="loginPanel" class="hidden">
+<form id="loginForm">
+<label>Founder email</label><input id="email" type="email" autocomplete="username" required>
+<label>Password</label><input id="password" type="password" autocomplete="current-password" required>
+<button class="primary full" id="loginBtn">Sign in as Founder</button>
+</form>
+</div>
+<div id="generator" class="hidden">
+<label for="membership">Approved membership</label>
+<select id="membership"><option value="">Loading approved memberships...</option></select>
+<button id="refresh" class="light full">Refresh Membership List</button>
+<button id="generate" class="gold full" disabled>Generate Attendance QR</button>
+<div id="result" class="msg hidden"></div>
+</div>
+</section>
+<section id="qrCard" class="card hidden">
+<h2 id="memberTitle">Attendance QR</h2>
+<p class="muted">This QR contains a private random attendance token. Keep it with the participant's membership card. Do not post the QR publicly.</p>
+<div class="qrwrap"><div id="qr"></div></div>
+<div class="actions">
+<button id="download" class="primary">Download QR Image</button>
+<button id="print" class="light">Print QR</button>
+</div>
+<div class="msg warn">Security: generating a new QR for this membership revokes its previous active Attendance QR. Save this QR securely now. The raw token is not displayed on this page.</div>
+</section>
+</main>
+<footer>RIJAL AL-FAJR MANGALORE · SECURE FOUNDER TOOL</footer>
+<script>
+"use strict";
+const SUPABASE_URL="https://ntfuwhobzjwkruqwnhnv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_ZJdGVRHdyFGljUN-UkTMvQ_c8jNu5h6";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+let currentQrCanvas=null;
+let selectedMembership=null;
+function showMessage(text,kind=""){const el=$("result");el.textContent=text;el.className="msg "+kind;el.classList.remove("hidden");}
+function hideQr(){ $("qrCard").classList.add("hidden");$("qr").replaceChildren();currentQrCanvas=null;selectedMembership=null;}
+async function checkFounder(){
+ const {data,error}=await db.auth.getSession();
+ if(error) throw error;
+ if(!data.session){
+  $("authStatus").textContent="Please sign in with your Founder account.";
+  $("loginPanel").classList.remove("hidden");
+  $("generator").classList.add("hidden");
+  return false;
+ }
+ const {data:profile,error:profileError}=await db.from("profiles").select("role,is_active,full_name").eq("user_id",data.session.user.id).single();
+ if(profileError) throw profileError;
+ if(profile.role!=="founder" || profile.is_active!==true) throw new Error("An active Founder account is required.");
+ $("authStatus").textContent="Founder verified: "+(profile.full_name||data.session.user.email);
+ $("authStatus").className="msg ok";
+ $("loginPanel").classList.add("hidden");
+ $("generator").classList.remove("hidden");
+ await loadMemberships();
+ return true;
+}
+async function loadMemberships(){
+ $("membership").innerHTML='<option value="">Loading approved memberships...</option>';
+ $("generate").disabled=true;
+ hideQr();
+ const {data:members,error}=await db.from("memberships")
+  .select("id,membership_code,participant_id,masjid_id")
+  .eq("membership_status","approved")
+  .order("created_at",{ascending:false});
+ if(error) throw error;
+ const participantIds=[...new Set((members||[]).map(m=>m.participant_id).filter(Boolean))];
+ let participants=[];
+ if(participantIds.length){
+  const result=await db.from("participants").select("id,full_name").in("id",participantIds);
+  if(result.error) throw result.error;
+  participants=result.data||[];
+ }
+ const pMap=Object.fromEntries(participants.map(p=>[p.id,p]));
+ const rows=(members||[]).map(m=>({...m,full_name:pMap[m.participant_id]?.full_name||"Participant"}));
+ $("membership").innerHTML='<option value="">Select approved membership</option>';
+ rows.forEach(m=>{
+  const opt=document.createElement("option");
+  opt.value=m.id;
+  opt.textContent=m.membership_code+" — "+m.full_name;
+  opt.dataset.code=m.membership_code;
+  opt.dataset.name=m.full_name;
+  $("membership").appendChild(opt);
+ });
+ $("generate").disabled=true;
+ if(!rows.length) showMessage("No approved memberships were found. Approve the membership first.","warn");
+ else showMessage(rows.length+" approved membership(s) loaded. Select the participant to continue.","ok");
+}
+$("membership").addEventListener("change",()=>{
+ hideQr();
+ $("generate").disabled=!$("membership").value;
+ $("result").classList.add("hidden");
+});
+$("refresh").addEventListener("click",async()=>{
+ try{await loadMemberships();}catch(e){showMessage(e.message||"Could not load memberships.","err");}
+});
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("loginBtn").disabled=true;
+ try{
+  const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+  if(error) throw error;
+  await checkFounder();
+ }catch(err){$("authStatus").textContent=err.message||"Founder login failed.";$("authStatus").className="msg err";}
+ finally{$("loginBtn").disabled=false;}
+});
+$("generate").addEventListener("click",async()=>{
+ const membershipId=$("membership").value;
+ if(!membershipId) return;
+ const opt=$("membership").selectedOptions[0];
+ if(!confirm("Generate a new Attendance QR for "+opt.dataset.code+" — "+opt.dataset.name+"? Any previous active Attendance QR for this membership will be revoked.")) return;
+ $("generate").disabled=true;
+ $("result").classList.add("hidden");
+ hideQr();
+ try{
+  const {data,error}=await db.rpc("raf_manage_attendance_qr",{p_membership_id:membershipId,p_action:"generate"});
+  if(error) throw error;
+  if(!data?.success || !data?.qr_payload || !/^RAFATTEND:[0-9a-fA-F]{64}$/.test(data.qr_payload))
+   throw new Error(data?.message||"Supabase did not return a valid Attendance QR payload.");
+  selectedMembership={code:opt.dataset.code,name:opt.dataset.name};
+  $("memberTitle").textContent=selectedMembership.code+" · "+selectedMembership.name;
+  $("qr").replaceChildren();
+  new QRCode($("qr"),{text:data.qr_payload,width:240,height:240,colorDark:"#101b2d",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+  await new Promise(resolve=>setTimeout(resolve,250));
+  currentQrCanvas=$("qr").querySelector("canvas");
+  if(!currentQrCanvas){
+   const img=$("qr").querySelector("img");
+   if(img && img.complete){
+    const canvas=document.createElement("canvas");canvas.width=240;canvas.height=240;
+    const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,240,240);currentQrCanvas=canvas;
+   }
+  }
+  $("qrCard").classList.remove("hidden");
+  $("qrCard").scrollIntoView({behavior:"smooth"});
+  showMessage("Attendance QR generated successfully. Download or print it now. The secret token is stored as a hash in Supabase; this page does not display it.","ok");
+ }catch(err){showMessage(err.message||"QR generation failed.","err");}
+ finally{$("generate").disabled=false;}
+});
+$("download").addEventListener("click",()=>{
+ if(!currentQrCanvas){showMessage("QR image is not ready. Generate it again.","err");return;}
+ const link=document.createElement("a");
+ link.download="RIJAL-AL-FAJR-ATTEND-"+(selectedMembership?.code||"MEMBER")+".png";
+ link.href=currentQrCanvas.toDataURL("image/png");link.click();
+});
+$("print").addEventListener("click",()=>{
+ if(!currentQrCanvas){showMessage("QR image is not ready. Generate it again.","err");return;}
+ const data=currentQrCanvas.toDataURL("image/png");
+ const w=window.open("","_blank","width=500,height=600");
+ if(!w){showMessage("Allow pop-ups to print the QR.","err");return;}
+ w.document.write("<!doctype html><html><head><title>Rijal Al-Fajr Attendance QR</title><style>body{font-family:Arial;text-align:center;padding:30px;color:#101b2d}img{width:280px;height:280px}h2{margin-bottom:8px}</style></head><body><h2>RIJAL AL-FAJR</h2><h3>"+selectedMembership.code+" · "+selectedMembership.name.replace(/[&<>"]/g,"")+"</h3><img src='"+data+"'><p>Official Attendance QR</p></body></html>");
+ w.document.close();w.focus();w.print();
+});
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT" || !session){$("generator").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("authStatus").textContent="Please sign in with your Founder account.";$("authStatus").className="msg";}
+});
+checkFounder().catch(err=>{$("authStatus").textContent=err.message||"Founder verification failed.";$("authStatus").className="msg err";$("loginPanel").classList.remove("hidden");});
+</script>
+</body>
+</html>
