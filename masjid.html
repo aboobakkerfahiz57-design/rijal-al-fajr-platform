@@ -186,7 +186,7 @@ async function registerParticipant(ev){
  ev.preventDefault();const form=ev.currentTarget;const b=$("registerButton");const result=$("registrationResult");result.innerHTML="";
  const v=formObject(form);const photo=form.elements.photo.files[0];if(!photo)return result.innerHTML='<div class="message error">Please choose a participant photo.</div>';
  if(!form.elements.consent_given.checked)return result.innerHTML='<div class="message error">Guardian consent confirmation is required.</div>';
- const dob=new Date(v.date_of_birth+"T00:00:00");const now=new Date();let age=now.getFullYear()-dob.getFullYear();const md=now.getMonth()-dob.getMonth();if(md<0||(md===0&&now.getDate()<dob.getDate()))age--;if(age<10||age>18)return result.innerHTML='<div class="message error">Participant must be between 10 and 18 years old.</div>';
+ const dob=new Date(v.date_of_birth+"T00:00:00");const now=new Date();let age=now.getFullYear()-dob.getFullYear();const md=now.getMonth()-dob.getMonth();if(md<0||(md===0&&now.getDate()<dob.getDate()))age--;if(age<8||age>15)return result.innerHTML='<div class="message error">Participant must be between 8 and 15 years old.</div>';
  if(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)return result.innerHTML='<div class="message error">Photo must be JPG, PNG or WEBP and no larger than 5 MB.</div>';
  b.disabled=true;b.textContent="Uploading photo...";
  try{
