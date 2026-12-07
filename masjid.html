@@ -38,7 +38,7 @@ main{min-width:0}.welcome{display:flex;justify-content:space-between;align-items
 <header class="topbar"><div class="brand"><img src="Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png" alt=""><div><strong>RIJAL AL-FAJR</strong><small>MASJID DASHBOARD</small></div></div><div class="top-right"><span class="role-pill" id="rolePill">Staff</span><button class="btn light" id="refreshButton">↻ Refresh</button><button class="btn light" id="logoutButton">Sign out</button></div></header>
 <div class="layout">
 <nav class="sidebar" aria-label="Dashboard sections">
-<button class="navbtn active" data-panel="overview">Overview</button><button class="navbtn" data-panel="participants">Participants</button><button class="navbtn" data-panel="memberships">Memberships</button><button class="navbtn" data-panel="attendance">Fajr Attendance</button><button class="navbtn" data-panel="challenge">40-Day Challenge</button><button class="navbtn" data-panel="staff">Masjid Staff</button><button class="navbtn" data-panel="announcements">Announcements</button><button class="navbtn" data-panel="security">Access & Security</button>
+<button class="navbtn active" data-panel="overview">Overview</button><button class="navbtn" data-panel="participants">Participants</button><button class="navbtn" data-panel="memberships">Memberships</button><button class="navbtn" data-panel="attendance">Fajr Attendance</button><button class="navbtn" data-panel="challenge">40-Day Challenge</button><button class="navbtn" data-panel="certificates">Certificates</button><button class="navbtn" data-panel="staff">Masjid Staff</button><button class="navbtn" data-panel="announcements">Announcements</button><button class="navbtn" data-panel="security">Access & Security</button>
 </nav>
 <main>
 <div class="welcome"><div><h1 id="welcomeTitle">Masjid Dashboard</h1><p id="masjidSubtitle">Your approved Masjid workspace</p></div><span class="pill" id="accountStatus">Verifying</span></div>
@@ -74,6 +74,12 @@ main{min-width:0}.welcome{display:flex;justify-content:space-between;align-items
 <section class="card"><div class="section-head"><h2>Attendance records</h2><button class="btn light" id="reloadAttendance">Refresh</button></div><div id="attendanceTable" class="loading">Loading attendance records...</div></section>
 </section>
 <section class="panel" id="panel-challenge"><section class="card"><div class="section-head"><div><h2>40-Day Challenge</h2><p class="muted">Current challenge progress for approved memberships in your Masjid.</p></div><button class="btn light" id="reloadChallenge">Refresh</button></div><div id="challengeTable" class="loading">Loading challenge progress...</div></section></section>
+<section class="panel" id="panel-certificates">
+<section class="card"><div class="section-head"><div><h2>40-Day Challenge Certificates</h2><p class="muted">Issue and print the official Men of Fajr certificate for eligible participants in this Masjid.</p></div><button class="btn light" id="reloadCertificates">Refresh</button></div>
+<div class="message info">Supabase verifies the 40-day eligibility and prevents duplicate certificates.</div>
+<div id="certificateMessage" class="loading">Loading certificate eligibility...</div><div id="certificateChallengeRows" class="table-wrap"></div></section>
+<section class="card"><h2>Issued Certificates</h2><p class="muted">Previously issued certificates for this Masjid.</p><div id="certificateIssuedRows" class="loading">Loading issued certificates...</div></section>
+</section>
 <section class="panel" id="panel-staff">
 <section class="card"><div class="section-head"><div><h2>Masjid Staff</h2><p class="muted">View active staff assigned to your Masjid. Staff account creation and role changes remain Founder-controlled.</p></div><button class="btn light" id="reloadStaff">Refresh</button></div><div id="staffTable" class="loading">Loading staff...</div></section>
 <section class="card"><h2>Staff portal</h2><p class="muted">Open the existing Staff Portal for staff communications and conversations.</p><a class="btn" href="staff.html">Open Staff Portal</a></section></section>
@@ -165,6 +171,56 @@ async function loadChallenge(){
  $("challengeTable").innerHTML=table(["Membership ID","Status","Current streak","Longest streak","Verified days","Last verified"],(data||[]).map(x=>'<tr><td>'+esc(x.membership_id)+'</td><td>'+status(x.challenge_status)+'</td><td>'+esc(x.current_streak??0)+'</td><td>'+esc(x.longest_streak??0)+'</td><td>'+esc(x.total_verified_days??0)+' / '+esc(x.target_days??40)+'</td><td>'+esc(x.last_verified_date||"—")+'</td></tr>'),"No challenge enrollments found.");$("statChallenges").textContent=(data||[]).filter(x=>!["completed","cancelled"].includes(x.challenge_status)).length;
  }catch(e){$("challengeTable").innerHTML=errorBox(e);}
 }
+
+let certificateChallenges=[],issuedCertificates=[];
+function certDate(v){if(!v)return"—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});}
+async function loadCertificates(){
+ $("certificateMessage").textContent="Loading challenge and certificate records...";
+ try{
+  const {data:challenges,error:ce}=await db.from("challenge_enrollments").select("id,membership_id,masjid_id,challenge_status,current_streak,longest_streak,total_verified_days,target_days,completed_at,updated_at").eq("masjid_id",masjid.id).order("updated_at",{ascending:false}).limit(300);if(ce)throw ce;
+  const mids=[...new Set((challenges||[]).map(x=>x.membership_id).filter(Boolean))];
+  const {data:members,error:me}=mids.length?await db.from("memberships").select("id,membership_code,participant_id,membership_status").in("id",mids):{data:[],error:null};if(me)throw me;
+  const pids=[...new Set((members||[]).map(x=>x.participant_id).filter(Boolean))];
+  const {data:people,error:pe}=pids.length?await db.from("participants").select("id,full_name").in("id",pids):{data:[],error:null};if(pe)throw pe;
+  const mm=Object.fromEntries((members||[]).map(x=>[x.id,x])),pm=Object.fromEntries((people||[]).map(x=>[x.id,x]));
+  certificateChallenges=(challenges||[]).map(c=>({...c,membership:mm[c.membership_id]||{},participant:pm[mm[c.membership_id]?.participant_id]||{}}));
+  const {data:certs,error:ce2}=await db.from("raf_certificates").select("id,membership_id,masjid_id,participant_name,certificate_number,issued_at").eq("masjid_id",masjid.id).order("issued_at",{ascending:false});if(ce2)throw ce2;
+  issuedCertificates=certs||[];renderCertificates();
+ }catch(e){$("certificateMessage").innerHTML=errorBox(e);$("certificateIssuedRows").innerHTML=errorBox(e);}
+}
+function renderCertificates(){
+ const issued=Object.fromEntries(issuedCertificates.map(c=>[c.membership_id,c]));
+ const eligible=c=>c.challenge_status==="completed"&&Number(c.target_days)===40&&Number(c.current_streak)>=40&&Number(c.total_verified_days)>=40&&c.membership.membership_status==="approved";
+ $("certificateMessage").textContent=certificateChallenges.length+" challenge record(s) loaded. Eligibility is finally checked by Supabase.";
+ const rows=certificateChallenges.map(c=>{const cert=issued[c.membership_id];const action=cert?'<button class="btn light small" data-cert-print="'+esc(cert.id)+'">View / Print</button>':(eligible(c)&&profile.role==="masjid_president"?'<button class="btn gold small" data-cert-issue="'+esc(c.membership_id)+'">Issue Certificate</button>':'<span class="pill warn">'+(eligible(c)?"President access required":"Not yet eligible")+'</span>');
+ return '<tr><td>'+esc(c.participant.full_name||"—")+'</td><td>'+esc(c.membership.membership_code||c.membership_id)+'</td><td>'+esc(c.current_streak||0)+'</td><td>'+esc(c.total_verified_days||0)+' / 40</td><td>'+status(c.challenge_status)+'</td><td>'+(cert?'<span class="pill">Issued</span>':action)+'</td></tr>';});
+ $("certificateChallengeRows").innerHTML=table(["Participant","Membership","Current streak","Verified days","Challenge status","Certificate"],rows,"No challenge records found.");
+ $("certificateIssuedRows").innerHTML=table(["Certificate number","Participant","Issued","Action"],issuedCertificates.map(c=>'<tr><td>'+esc(c.certificate_number)+'</td><td>'+esc(c.participant_name)+'</td><td>'+esc(certDate(c.issued_at))+'</td><td><button class="btn light small" data-cert-print="'+esc(c.id)+'">View / Print</button></td></tr>'),"No certificates issued for this Masjid yet.");
+ document.querySelectorAll("[data-cert-issue]").forEach(b=>b.addEventListener("click",()=>issueCertificate(b.dataset.certIssue,b)));
+ document.querySelectorAll("[data-cert-print]").forEach(b=>b.addEventListener("click",()=>{const c=issuedCertificates.find(x=>x.id===b.dataset.certPrint);if(c)printCertificate(c);}));
+}
+async function issueCertificate(id,b){
+ if(profile.role!=="masjid_president")return msg("Only the Masjid President can issue certificates from this dashboard.","error");
+ if(!confirm("Issue the official 40-day Men of Fajr certificate?"))return;
+ b.disabled=true;b.textContent="Checking...";
+ try{const {data,error}=await db.rpc("issue_raf_40_day_certificate",{p_membership_id:id});if(error)throw error;
+ let r=data;if(typeof r==="string"){try{r=JSON.parse(r)}catch{}}
+ msg(r?.message||"Certificate issued successfully.","success");await loadCertificates();
+ const cert=issuedCertificates.find(x=>x.membership_id===id);if(cert)printCertificate(cert);
+ }catch(e){msg(e.message||String(e),"error");b.disabled=false;b.textContent="Issue Certificate";}
+}
+function printCertificate(c){
+ const w=window.open("","_blank","width=1100,height=800");if(!w){alert("Please allow pop-ups to print certificates.");return;}
+ const logo=new URL("Rijal%20Al-Fajr%20Youth%20Initiative%20Badge.png",location.href).href;
+ const signature=new URL("founder-signature.png",location.href).href;
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Men of Fajr Certificate</title><style>
+ *{box-sizing:border-box}body{margin:0;padding:20px;background:#eef1eb;font-family:Arial;color:#203c30}.printbar{max-width:1120px;margin:12px auto;text-align:right}.printbar button{padding:12px 20px;background:#0b4938;color:white;border:0;border-radius:5px}
+ .sheet{width:100%;max-width:1120px;min-height:760px;margin:auto;background:#fffdf7;border:12px solid #0b4938;outline:2px solid #c9a653;outline-offset:-22px;padding:58px 70px;text-align:center;display:flex;flex-direction:column;justify-content:space-between}
+ .logo{width:76px;height:76px;object-fit:contain;margin:auto auto 12px}.brand{font:15px Georgia;letter-spacing:3px;color:#0b4938}.eyebrow{font-size:11px;letter-spacing:4px;color:#a17e36;margin-top:25px}.title{font:43px Georgia;letter-spacing:3px;color:#0b4938;margin:12px}.rule{width:150px;height:2px;background:#c9a653;margin:18px auto 25px}.intro{font-size:15px;color:#6d786f}.name{font:38px Georgia;color:#173e30;margin:18px auto 14px;border-bottom:1px solid #c9a653;display:inline-block;padding:0 18px 12px}.bodycopy{font-size:16px;line-height:1.8;max-width:730px;margin:auto;color:#536258}.meta{display:flex;justify-content:space-between;gap:24px;margin-top:35px;text-align:left;font-size:11px;color:#6a756d}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:80px;margin-top:25px;align-items:end}.sign{min-height:125px;display:flex;flex-direction:column;justify-content:end;align-items:center}.signature{height:62px;max-width:210px;object-fit:contain}.signline{width:230px;border-top:1px solid #839087;margin-top:8px;padding-top:8px;font-size:11px}.signline strong{display:block;font-size:12px;margin-bottom:4px}.footer{margin-top:25px;font-size:9px;letter-spacing:2px;color:#a17e36}
+ @page{size:A4 landscape;margin:8mm}@media print{body{padding:0;background:white}.printbar{display:none}.sheet{height:194mm;min-height:0;max-width:none;margin:0;padding:7mm 12mm;border:3mm solid #0b4938;outline:1px solid #c9a653;outline-offset:-5mm;overflow:hidden}.logo{width:18mm;height:18mm}.title{font-size:29pt}.name{font-size:25pt}.bodycopy{font-size:10pt;line-height:1.45}.meta{font-size:7.5pt;margin-top:5mm}.signatures{gap:20mm;margin-top:3mm}.sign{min-height:27mm}.signature{height:15mm;max-width:48mm}.signline{width:55mm;font-size:7.5pt}.footer{font-size:6.5pt;margin-top:3mm}}
+ </style></head><body><div class="printbar"><button onclick="window.print()">Print certificate</button></div><main class="sheet"><div><img class="logo" src="${logo}"><div class="brand">RIJAL AL-FAJR</div><div class="eyebrow">40-DAY FAJR CONSISTENCY CHALLENGE</div><h1 class="title">MEN OF FAJR</h1><div class="rule"></div><p class="intro">This certificate is proudly presented to</p><div class="name">${esc(c.participant_name)}</div><p class="bodycopy">In recognition of successfully completing <strong>40 consecutive verified days</strong> of attending Fajr prayer in congregation. May this consistency strengthen faith, discipline and lifelong commitment to prayer.</p></div><div><div class="meta"><span>Certificate No: <strong>${esc(c.certificate_number)}</strong></span><span>Issue Date: <strong>${esc(certDate(c.issued_at))}</strong></span><span>Membership ID: <strong>${esc(c.membership_id)}</strong></span></div><div class="signatures"><div class="sign"><img class="signature" src="${signature}"><div class="signline"><strong>Aboobakker Fahiz</strong>Founder &amp; Initiative Coordinator<br>RIJAL AL-FAJR</div></div><div class="sign"><div style="height:62px"></div><div class="signline"><strong>Masjid Representative</strong>Manual signature</div></div></div><div class="footer">DAKSHINA KANNADA · FAJR CONSISTENCY INITIATIVE</div></div></main></body></html>`);
+ w.document.close();
+}
 async function loadStaff(){
  $("staffTable").innerHTML='<div class="loading">Loading...</div>';
  try{const {data,error}=await db.from("masjid_staff").select("user_id,staff_role,is_active,created_at,profiles(full_name,email,phone,role)").eq("masjid_id",masjid.id).order("created_at",{ascending:true});if(error)throw error;
@@ -219,7 +275,7 @@ async function loadAll(){
  $("registrationCard").classList.toggle("hidden",profile.role!=="masjid_president");
  $("participantForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=profile.role!=="masjid_president");
  msg("Account verified. Dashboard scoped to "+masjid.masjid_name+".","success");
- await Promise.allSettled([loadParticipants(),loadMemberships(),loadAttendance(),loadSessions(),loadChallenge(),loadStaff(),loadAnnouncements()]);
+ await Promise.allSettled([loadParticipants(),loadMemberships(),loadAttendance(),loadSessions(),loadChallenge(),loadCertificates(),loadStaff(),loadAnnouncements()]);
  }catch(e){console.error("Masjid dashboard:",e);clearData();loginView(e.message||"Unable to verify Masjid access.");}
  finally{booting=false;}
 }
@@ -228,7 +284,7 @@ $("logoutButton").addEventListener("click",async()=>{if(!confirm("Sign out of th
 $("refreshButton").addEventListener("click",loadAll);
 document.querySelectorAll(".navbtn").forEach(b=>b.addEventListener("click",()=>showPanel(b.dataset.panel)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPanel(b.dataset.go)));
-$("reloadParticipants").addEventListener("click",loadParticipants);$("reloadMemberships").addEventListener("click",loadMemberships);$("reloadAttendance").addEventListener("click",loadAttendance);$("reloadSessions").addEventListener("click",loadSessions);$("reloadChallenge").addEventListener("click",loadChallenge);$("reloadStaff").addEventListener("click",loadStaff);$("reloadAnnouncements").addEventListener("click",loadAnnouncements);
+$("reloadParticipants").addEventListener("click",loadParticipants);$("reloadMemberships").addEventListener("click",loadMemberships);$("reloadAttendance").addEventListener("click",loadAttendance);$("reloadSessions").addEventListener("click",loadSessions);$("reloadChallenge").addEventListener("click",loadChallenge);$("reloadCertificates").addEventListener("click",loadCertificates);$("reloadStaff").addEventListener("click",loadStaff);$("reloadAnnouncements").addEventListener("click",loadAnnouncements);
 $("openSessionButton").addEventListener("click",openSession);$("participantForm").addEventListener("submit",registerParticipant);$("announcementForm").addEventListener("submit",publishAnnouncement);
 db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){clearData();loginView();}else if(event==="TOKEN_REFRESHED"&&session?.user){user=session.user;}});
 (async()=>{const {data,error}=await db.auth.getSession();if(error){loginView("Unable to restore your session. Please sign in again.");return;}if(data.session)await loadAll();else loginView();})();
