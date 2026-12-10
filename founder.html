@@ -1155,10 +1155,10 @@ function renderMembers(){
  if(!rows.length){$("memberRows").innerHTML='<tr><td colspan="9" class="empty">No matching memberships.</td></tr>';return}
  $("memberRows").innerHTML=rows.map(x=>{
   const age=calculateAge(x.participant.date_of_birth);
-  const paid=paymentForMembership(x.id)===10000;
-  const payment=paid?'<span class="status green">Paid · ₹100</span>':'<span class="status gold">Pending · ₹100</span>';
+  const paid=paymentForMembership(x.id)===13000;
+  const payment=paid?'<span class="status green">Paid · ₹130</span>':'<span class="status gold">Pending · ₹130</span>';
   const receipt=paymentRecordForMembership(x.id);
-  const payAction=x.membership_status!=="cancelled"&&!paid?`<button class="btn btn-gold" data-payment-record="${escapeHTML(x.id)}">Record ₹100</button>`:"";
+  const payAction=x.membership_status!=="cancelled"&&!paid?`<button class="btn btn-gold" data-payment-record="${escapeHTML(x.id)}">Record ₹130</button>`:"";
   const approveAction=x.membership_status==="pending"&&paid?`<button class="btn" data-member-approve="${escapeHTML(x.id)}">Approve</button>`:"";
   const receiptAction=receipt?`<button class="btn btn-outline" data-payment-receipt="${escapeHTML(receipt.id)}">Receipt</button> <button class="btn btn-red" data-payment-adjust="${escapeHTML(receipt.id)}">Refund / Correction</button>`:"";
   const viewAction=`<button class="btn btn-outline" data-member-view="${escapeHTML(x.id)}">View</button>`;
@@ -1172,12 +1172,12 @@ function renderMembers(){
  const refunds=memberPayments.reduce((s,p)=>s+(p.adjustments||[]).filter(a=>["refund","void"].includes(a.adjustment_type)).reduce((z,a)=>z+Number(a.amount_paise||0),0),0);
  const cash=memberPayments.filter(p=>p.payment_method==="cash").reduce((s,p)=>s+Number(p.amount_paise||0),0);
  const upi=memberPayments.filter(p=>p.payment_method==="upi").reduce((s,p)=>s+Number(p.amount_paise||0),0);
- const paidCount=memberRecords.filter(m=>paymentForMembership(m.id)>=10000).length;
- const pendingCount=memberRecords.filter(m=>m.membership_status!=="cancelled"&&paymentForMembership(m.id)<10000).length;
+ const paidCount=memberRecords.filter(m=>paymentForMembership(m.id)>=13000).length;
+ const pendingCount=memberRecords.filter(m=>m.membership_status!=="cancelled"&&paymentForMembership(m.id)<13000).length;
  const money=n=>"₹"+(Number(n||0)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
  [["rafFinTotal",total],["rafFinPaid",paidCount],["rafFinPending",pendingCount],["rafFinGross",money(gross)],["rafFinCash",money(cash)],["rafFinUpi",money(upi)],["rafFinRefund",money(refunds)],["rafFinNet",money(gross-refunds)]].forEach(([id,val])=>{const el=$(id);if(el)el.textContent=val;});
 
- $("memberMessage").textContent=total+" membership record(s) loaded. ₹100 payment is compulsory before approval.";
+ $("memberMessage").textContent=total+" membership record(s) loaded. ₹130 payment is compulsory before approval.";
 }
 
 $("memberSearch").addEventListener("input",renderMembers);
@@ -1194,7 +1194,7 @@ $("memberRows").addEventListener("click",async e=>{
  if(view){
   const m=memberRecords.find(x=>x.id===view.dataset.memberView);if(!m)return;
   const p=m.participant||{},g=m.guardian||{};
-  alert("MEMBERSHIP DETAILS\\n\\nCode: "+(m.membership_code||"—")+"\\nStatus: "+m.membership_status+"\\nParticipant: "+(p.full_name||"—")+"\\nDOB: "+(p.date_of_birth||"—")+"\\nGuardian: "+(g.full_name||"—")+"\\nPhone: "+(g.phone||"—")+"\\nMasjid: "+(m.masjid.masjid_name||"—")+"\\nPayment: "+(paymentForMembership(m.id)>=10000?"Paid ₹100":"Pending ₹100"));
+  alert("MEMBERSHIP DETAILS\\n\\nCode: "+(m.membership_code||"—")+"\\nStatus: "+m.membership_status+"\\nParticipant: "+(p.full_name||"—")+"\\nDOB: "+(p.date_of_birth||"—")+"\\nGuardian: "+(g.full_name||"—")+"\\nPhone: "+(g.phone||"—")+"\\nMasjid: "+(m.masjid.masjid_name||"—")+"\\nPayment: "+(paymentForMembership(m.id)>=13000?"Paid ₹130":"Pending ₹130"));
   return;
  }
  if(edit){
@@ -1251,8 +1251,8 @@ $("memberRows").addEventListener("click",async e=>{
  }
  if(!approve)return;
  const id=approve.dataset.memberApprove;
- if(paymentForMembership(id)!==10000){alert("₹100 payment must be confirmed before membership approval.");await loadMembers();return;}
- if(!confirm("₹100 payment is confirmed. Approve this membership and enrol the participant in the 40-day challenge?"))return;
+ if(paymentForMembership(id)!==13000){alert("₹130 payment must be confirmed before membership approval.");await loadMembers();return;}
+ if(!confirm("₹130 payment is confirmed. Approve this membership and enrol the participant in the 40-day challenge?"))return;
  approve.disabled=true;
  try{const {data,error}=await db.rpc("approve_raf_membership",{p_membership_id:id});if(error)throw error;if(data?.success===false)throw new Error(data.message||"Approval failed.");alert("Membership approved successfully.");await loadMembers();}
  catch(err){console.error(err);alert("Membership approval failed: "+err.message);approve.disabled=false}
