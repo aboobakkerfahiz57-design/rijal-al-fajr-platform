@@ -1,61 +1,188 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101b2d">
+<meta name="referrer" content="no-referrer">
 <title>Rijal Al-Fajr | Supervisor Attendance</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
 :root{--navy:#101b2d;--gold:#c7a45b;--bg:#f3f5f8;--muted:#687386;--line:#e3e8ef;--green:#137b55;--red:#b8323b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--navy);font:15px Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--navy);font:15px Arial,sans-serif}
 header{background:var(--navy);color:#fff;padding:17px 22px;display:flex;justify-content:space-between;align-items:center}
 header small{display:block;color:var(--gold);font-size:11px;letter-spacing:1.5px;margin-top:4px}
-main{width:min(100% - 28px,820px);margin:25px auto}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:21px;margin-bottom:16px;box-shadow:0 5px 22px #1423370a}
-h1{font-size:24px;margin:0 0 9px}h2{font-size:18px;margin:0 0 10px}.muted{color:var(--muted);font-size:13px;line-height:1.55}
-label{display:block;font-weight:bold;font-size:13px;margin:13px 0 7px}input{width:100%;padding:13px;border:1px solid var(--line);border-radius:9px;font:inherit}
-button{border:0;border-radius:9px;padding:13px 16px;font-weight:bold;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
-.primary{background:var(--navy);color:#fff}.gold{background:var(--gold);color:#171717}.light{background:#edf1f6;color:var(--navy)}.danger{background:#fff0f0;color:var(--red)}.full{width:100%;margin-top:12px}
-.row{display:flex;gap:10px}.row>*{flex:1}.hidden{display:none!important}
+main{width:min(100% - 28px,820px);margin:25px auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:21px;margin-bottom:16px;box-shadow:0 5px 22px #1423370a}
+h1{font-size:24px;margin:0 0 9px}
+h2{font-size:18px;margin:0 0 10px}
+.muted{color:var(--muted);font-size:13px;line-height:1.55}
+label{display:block;font-weight:bold;font-size:13px;margin:13px 0 7px}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:9px;font:inherit}
+button{border:0;border-radius:9px;padding:13px 16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:var(--navy);color:#fff}
+.gold{background:var(--gold);color:#171717}
+.light{background:#edf1f6;color:var(--navy)}
+.danger{background:#fff0f0;color:var(--red)}
+.full{width:100%;margin-top:12px}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.hidden{display:none!important}
 .msg{padding:12px;border-radius:9px;background:#edf1f6;margin-top:12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
-.ok{background:#e7f7ef;color:#126844}.err{background:#fff0f0;color:#a82e37}.warn{background:#fff7e7;color:#805b12}
+.ok{background:#e7f7ef;color:#126844}
+.err{background:#fff0f0;color:#a82e37}
+.warn{background:#fff7e7;color:#805b12}
 #qr-reader{max-width:460px;margin:15px auto;overflow:hidden;border-radius:12px}
-.profile{display:grid;grid-template-columns:100px 1fr;gap:16px;align-items:center}.photo{width:100px;height:120px;object-fit:cover;border-radius:10px;background:#edf1f6;border:1px solid var(--line)}
-.name{font-weight:bold;font-size:20px;margin-bottom:8px}.privacy{font-size:12px;color:var(--muted);background:#f4f7fa;border-radius:9px;padding:12px;margin-top:12px}
+.profile{display:grid;grid-template-columns:100px 1fr;gap:16px;align-items:center}
+.photo{width:100px;height:120px;object-fit:cover;border-radius:10px;background:#edf1f6;border:1px solid var(--line)}
+.name{font-weight:bold;font-size:20px;margin-bottom:8px}
+.privacy{font-size:12px;color:var(--muted);background:#f4f7fa;border-radius:9px;padding:12px;margin-top:12px}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
-@media(max-width:520px){.card{padding:16px}.row{flex-direction:column}.profile{grid-template-columns:82px 1fr}.photo{width:82px;height:102px}}
+@media(max-width:520px){
+.card{padding:16px}
+.row{flex-direction:column}
+.profile{grid-template-columns:82px 1fr}
+.photo{width:82px;height:102px}
+}
 </style>
 </head>
 <body>
-<header><div><b>RIJAL AL-FAJR</b><small>SUPERVISOR ATTENDANCE</small></div><button id="logout" class="light hidden">Logout</button></header>
+
+<header>
+<div><b>RIJAL AL-FAJR</b><small>SUPERVISOR ATTENDANCE</small></div>
+<button id="logout" class="light hidden">Logout</button>
+</header>
+
 <main>
+
 <section id="login" class="card">
-<h1>Supervisor Login</h1><p class="muted">Use the credentials provided by your Founder or authorised Masjid President.</p>
-<form id="loginForm"><label>Email</label><input id="email" type="email" autocomplete="username" required>
-<label>Password</label><input id="password" type="password" autocomplete="current-password" required>
-<button id="loginBtn" class="primary full">Login to Attendance</button></form><div id="loginMsg" class="msg hidden"></div>
+<h1>Supervisor Login</h1>
+<p class="muted">Use the credentials provided by your Founder or authorised Masjid President.</p>
+<form id="loginForm">
+<label>Email</label>
+<input id="email" type="email" autocomplete="username" required>
+<label>Password</label>
+<input id="password" type="password" autocomplete="current-password" required>
+<button id="loginBtn" class="primary full">Login to Attendance</button>
+</form>
+<div id="loginMsg" class="msg hidden"></div>
 </section>
+
 <section id="portal" class="hidden">
-<div class="card"><h1>Fajr Attendance</h1><p class="muted">Attendance is available from 4:00 AM to 6:00 AM IST when an authorised Fajr session is open. Supabase verifies your active staff role, approved Masjid assignment, participant membership and session. Check the participant's registered photo before marking attendance.</p><div id="status" class="msg">Checking account...</div></div>
-<div class="card"><h2>1. Scan Attendance QR</h2><p class="muted">Only Rijal Al-Fajr Attendance QR codes are accepted. Other QR codes will be rejected.</p>
-<div class="row"><button id="start" class="primary">Start QR Scanner</button><button id="stop" class="light" disabled>Stop Scanner</button></div>
-<div id="qr-reader"></div><div class="privacy">Camera is used only for QR scanning. This page does not take photos, record video or upload camera images. Camera stops after a successful scan, when stopped, or on logout.</div></div>
-<div class="card"><h2>2. Manual Membership Search</h2><p class="muted">Use this if the participant's Attendance QR is unavailable.</p>
-<form id="manualForm"><label>Membership code</label><input id="membershipCode" placeholder="Example: RAF-000001" required><button class="primary full">Search Participant</button></form></div>
-<div id="participantCard" class="card hidden"><h2>3. Confirm Participant</h2><div class="profile"><img id="photo" class="photo" alt="Registered participant photo"><div><div id="pName" class="name">—</div><div class="muted">Membership ID: <b id="pCode">—</b></div><div class="muted" id="pMasjid">Assigned Masjid</div></div></div>
+
+<div class="card">
+<h1>Fajr Attendance</h1>
+<p class="muted">Attendance is available from 4:00 AM to 6:00 AM IST when an authorised Fajr session is open. Supabase verifies your active staff role, approved Masjid assignment, participant membership and session. Check the participant's registered photo before marking attendance.</p>
+<div id="status" class="msg">Checking account...</div>
+</div>
+
+<div class="card">
+<h2>1. Scan Attendance QR</h2>
+<p class="muted">Only Rijal Al-Fajr Attendance QR codes are accepted. Other QR codes will be rejected.</p>
+<div class="row">
+<button id="start" class="primary">Start QR Scanner</button>
+<button id="stop" class="light" disabled>Stop Scanner</button>
+</div>
+<div id="qr-reader"></div>
+<div class="privacy">Camera is used only for QR scanning. This page does not take photos, record video or upload camera images. Camera stops after a successful scan, when stopped, or on logout.</div>
+</div>
+
+<div class="card">
+<h2>2. Manual Membership Search</h2>
+<p class="muted">Use this if the participant's Attendance QR is unavailable.</p>
+<form id="manualForm">
+<label>Membership code</label>
+<input id="membershipCode" placeholder="Example: RAF-000001" required>
+<button class="primary full">Search Participant</button>
+</form>
+</div>
+
+<div id="participantCard" class="card hidden">
+<h2>3. Confirm Participant</h2>
+<div class="profile">
+<img id="photo" class="photo" alt="Registered participant photo">
+<div>
+<div id="pName" class="name">—</div>
+<div class="muted">Membership ID: <b id="pCode">—</b></div>
+<div class="muted" id="pMasjid">Assigned Masjid</div>
+</div>
+</div>
 <div class="msg warn">Compare the registered photo with the person physically present before proceeding.</div>
-<button id="mark" class="gold full" disabled>MARK PRESENT</button><button id="clear" class="light full">Cancel / Clear</button><div id="result" class="msg hidden"></div></div>
+<button id="mark" class="gold full" disabled>MARK PRESENT</button>
+<button id="clear" class="light full">Cancel / Clear</button>
+<div id="result" class="msg hidden"></div>
+</div>
+
 </section>
+
 <footer>RIJAL AL-FAJR MANGALORE · SECURE ATTENDANCE PORTAL</footer>
 </main>
+
 <script>
 "use strict";
+
 const SUPABASE_URL="https://ntfuwhobzjwkruqwnhnv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_ZJdGVRHdyFGljUN-UkTMvQ_c8jNu5h6";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-let user=null,scanner=null,scanning=false,participant=null,busy=false;
+
+const db=window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+let user=null;
+let scanner=null;
+let scanning=false;
+let participant=null;
+let busy=false;
+
+/*
+  DIRECT ATTENDANCE LINK SUPPORT
+
+  The QR generator creates:
+  attendance.html?attendance=64_CHARACTER_TOKEN
+
+  Capture the token before removing it from the address bar.
+  Keep it in memory while the staff member logs in.
+*/
+
 const $=id=>document.getElementById(id);
-function message(el,text,kind=""){el.textContent=text;el.className="msg "+kind;}
+
+let pendingAttendanceToken=null;
+let pendingAttendanceError=null;
+let directLinkLookupStarted=false;
+
+(function readDirectAttendanceLink(){
+  const params=new URLSearchParams(window.location.search);
+  const token=params.get("attendance");
+
+  if(token!==null){
+    if(/^[0-9a-fA-F]{64}$/.test(token)){
+      pendingAttendanceToken=token;
+    }else{
+      pendingAttendanceError="The attendance link is invalid. Please scan the participant's original Attendance QR again.";
+    }
+
+    // Remove the private token from the visible browser address.
+    // The token remains in memory for this page session.
+    try{
+      window.history.replaceState(
+        null,
+        document.title,
+        window.location.pathname+window.location.hash
+      );
+    }catch(_){}
+  }
+})();
+
+function message(el,text,kind=""){
+  el.textContent=text;
+  el.className="msg "+kind;
+}
+
 function clearParticipant(){
   participant=null;
   $("participantCard").classList.add("hidden");
@@ -64,113 +191,427 @@ function clearParticipant(){
   $("mark").disabled=true;
   $("result").classList.add("hidden");
 }
-function showPortal(){ $("login").classList.add("hidden");$("portal").classList.remove("hidden");$("logout").classList.remove("hidden");}
-function showLogin(){ $("login").classList.remove("hidden");$("portal").classList.add("hidden");$("logout").classList.add("hidden");}
+
+function showPortal(){
+  $("login").classList.add("hidden");
+  $("portal").classList.remove("hidden");
+  $("logout").classList.remove("hidden");
+}
+
+function showLogin(){
+  $("login").classList.remove("hidden");
+  $("portal").classList.add("hidden");
+  $("logout").classList.add("hidden");
+}
+
+/*
+  After successful staff authentication:
+  - Direct link: automatically load the participant.
+  - Normal page: show the scanner and manual search as usual.
+*/
+
 async function enter(){
   const {data,error}=await db.auth.getSession();
   if(error) throw error;
-  if(!data.session){user=null;showLogin();return;}
+
+  if(!data.session){
+    user=null;
+    showLogin();
+    return;
+  }
+
   user=data.session.user;
   showPortal();
   clearParticipant();
-  message($("status"),"Signed in. Your active staff role, approved Masjid assignment and open Fajr session will be verified by Supabase when you scan or search.","ok");
+
+  if(pendingAttendanceError){
+    message($("status"),pendingAttendanceError,"err");
+    pendingAttendanceError=null;
+    return;
+  }
+
+  if(pendingAttendanceToken && !directLinkLookupStarted){
+    directLinkLookupStarted=true;
+
+    const token=pendingAttendanceToken;
+    pendingAttendanceToken=null;
+
+    message(
+      $("status"),
+      "Attendance link detected. Verifying participant and staff permissions..."
+    );
+
+    await lookup("RAFATTEND:"+token,"qr");
+    return;
+  }
+
+  message(
+    $("status"),
+    "Signed in. Your active staff role, approved Masjid assignment and open Fajr session will be verified by Supabase when you scan or search.",
+    "ok"
+  );
 }
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBtn").disabled=true;message($("loginMsg"),"Signing in...");try{const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;user=data.user;await enter();}catch(err){message($("loginMsg"),err.message,"err");}finally{$("loginBtn").disabled=false;}});
-db.auth.onAuthStateChange((event,session)=>{if(!session){user=null;stopScanner();clearParticipant();showLogin();}else user=session.user;});
-$("logout").addEventListener("click",async()=>{await stopScanner();clearParticipant();await db.auth.signOut();});
+
+/* STAFF LOGIN */
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+
+  $("loginBtn").disabled=true;
+  message($("loginMsg"),"Signing in...");
+
+  try{
+    const {data,error}=await db.auth.signInWithPassword({
+      email:$("email").value.trim(),
+      password:$("password").value
+    });
+
+    if(error) throw error;
+
+    user=data.user;
+    await enter();
+
+  }catch(err){
+    message($("loginMsg"),err.message,"err");
+  }finally{
+    $("loginBtn").disabled=false;
+  }
+});
+
+db.auth.onAuthStateChange((event,session)=>{
+  if(!session){
+    user=null;
+    stopScanner();
+    clearParticipant();
+    showLogin();
+  }else{
+    user=session.user;
+  }
+});
+
+$("logout").addEventListener("click",async()=>{
+  await stopScanner();
+  clearParticipant();
+  await db.auth.signOut();
+});
+
+/* STOP CAMERA */
+
 async function stopScanner(){
   const activeScanner=scanner;
   scanner=null;
+
   const wasScanning=scanning;
   scanning=false;
+
   $("stop").disabled=true;
+
   if(activeScanner){
-    try{if(wasScanning) await activeScanner.stop();}catch(_){}
-    try{await activeScanner.clear();}catch(_){}
+    try{
+      if(wasScanning) await activeScanner.stop();
+    }catch(_){}
+
+    try{
+      await activeScanner.clear();
+    }catch(_){}
   }
 }
+
+/* CAMERA QR SCANNER */
+
 $("start").addEventListener("click",async()=>{
- if(!user){message($("status"),"Please log in first.","err");return;}
- if(!window.Html5Qrcode){message($("status"),"QR scanner library did not load. Check internet access.","err");return;}
- try{$("start").disabled=true;scanner=new Html5Qrcode("qr-reader");await scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:240,height:240}},async text=>{await stopScanner();await lookup(text,"qr");},()=>{});scanning=true;$("stop").disabled=false;message($("status"),"Camera active for QR scanning only.","ok");}
- catch(err){scanner=null;scanning=false;message($("status"),"Camera could not start. Allow camera access and use HTTPS. "+err.message,"err");}
- finally{$("start").disabled=false;}
+  if(!user){
+    message($("status"),"Please log in first.","err");
+    return;
+  }
+
+  if(!window.Html5Qrcode){
+    message($("status"),"QR scanner library did not load. Check internet access.","err");
+    return;
+  }
+
+  try{
+    $("start").disabled=true;
+
+    scanner=new Html5Qrcode("qr-reader");
+
+    await scanner.start(
+      {facingMode:"environment"},
+      {fps:10,qrbox:{width:240,height:240}},
+      async text=>{
+        await stopScanner();
+        await lookup(text,"qr");
+      },
+      ()=>{}
+    );
+
+    scanning=true;
+    $("stop").disabled=false;
+
+    message($("status"),"Camera active for QR scanning only.","ok");
+
+  }catch(err){
+    scanner=null;
+    scanning=false;
+
+    message(
+      $("status"),
+      "Camera could not start. Allow camera access and use HTTPS. "+err.message,
+      "err"
+    );
+
+  }finally{
+    $("start").disabled=false;
+  }
 });
+
 $("stop").addEventListener("click",stopScanner);
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&scanning)stopScanner();});
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&scanning) stopScanner();
+});
+
+/* VALIDATE RIJAL AL-FAJR ATTENDANCE QR */
+
 function qrPayload(raw){
   const v=String(raw||"").trim();
-  if(/^RAFATTEND:[0-9a-fA-F]{64}$/.test(v)) return v;
+
+  if(/^RAFATTEND:[0-9a-fA-F]{64}$/.test(v)){
+    return v;
+  }
+
   try{
     const u=new URL(v);
     const t=u.searchParams.get("attendance");
-    if(t && /^[0-9a-fA-F]{64}$/.test(t)) return "RAFATTEND:"+t;
+
+    if(t && /^[0-9a-fA-F]{64}$/.test(t)){
+      return "RAFATTEND:"+t;
+    }
   }catch(_){}
-  throw new Error("Invalid QR. Only a Rijal Al-Fajr Attendance QR is accepted. Profile QR codes and unrelated QR codes cannot be used.");
+
+  throw new Error(
+    "Invalid QR. Only a Rijal Al-Fajr Attendance QR is accepted. Profile QR codes and unrelated QR codes cannot be used."
+  );
 }
-$("manualForm").addEventListener("submit",e=>{e.preventDefault();lookup($("membershipCode").value.trim().toUpperCase(),"manual");});
+
+/* MANUAL MEMBERSHIP SEARCH */
+
+$("manualForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  lookup(
+    $("membershipCode").value.trim().toUpperCase(),
+    "manual"
+  );
+});
+
+/* COMMON PARTICIPANT LOOKUP
+   Used by:
+   1. Physical QR scanner
+   2. Direct individual attendance link
+   3. Manual membership search
+*/
+
 async function lookup(value,method){
   clearParticipant();
-  message($("status"),"Verifying participant, staff permission, Masjid assignment and Fajr session...");
+
+  message(
+    $("status"),
+    "Verifying participant, staff permission, Masjid assignment and Fajr session..."
+  );
+
   try{
-    const lookup=method==="qr"?qrPayload(value):String(value||"").trim();
-    const {data,error}=await db.rpc("raf_supervisor_lookup",{p_lookup:lookup,p_method:method});
+    const lookupValue=
+      method==="qr"
+      ? qrPayload(value)
+      : String(value||"").trim();
+
+    const {data,error}=await db.rpc(
+      "raf_supervisor_lookup",
+      {
+        p_lookup:lookupValue,
+        p_method:method
+      }
+    );
+
     if(error) throw error;
-    if(!data?.membership_id || !data?.participant_id) throw new Error("Participant could not be verified.");
-    if(!data.photo_path) throw new Error("No registered photo exists. Attendance cannot be photo-verified.");
-    participant={lookup,method,data,photoLoaded:false};
+
+    if(!data?.membership_id || !data?.participant_id){
+      throw new Error("Participant could not be verified.");
+    }
+
+    if(!data.photo_path){
+      throw new Error("No registered photo exists. Attendance cannot be photo-verified.");
+    }
+
+    participant={
+      lookup:lookupValue,
+      method,
+      data,
+      photoLoaded:false
+    };
+
     $("pName").textContent=data.full_name||"Unnamed participant";
     $("pCode").textContent=data.membership_code||"—";
     $("pMasjid").textContent="Assigned Masjid verified by Supabase";
-    const {data:photo,error:photoError}=await db.storage.from("participant-photos").createSignedUrl(data.photo_path,300);
+
+    const {
+      data:photo,
+      error:photoError
+    }=await db.storage
+      .from("participant-photos")
+      .createSignedUrl(data.photo_path,300);
+
     if(photoError) throw photoError;
-    if(!photo?.signedUrl) throw new Error("A secure participant photo link could not be created.");
+
+    if(!photo?.signedUrl){
+      throw new Error("A secure participant photo link could not be created.");
+    }
+
     await new Promise((resolve,reject)=>{
-      $("photo").onload=()=>{participant.photoLoaded=true;resolve();};
-      $("photo").onerror=()=>reject(new Error("Registered photo could not be loaded. Attendance cannot be photo-verified."));
+      $("photo").onload=()=>{
+        if(participant){
+          participant.photoLoaded=true;
+        }
+        resolve();
+      };
+
+      $("photo").onerror=()=>{
+        reject(
+          new Error("Registered photo could not be loaded. Attendance cannot be photo-verified.")
+        );
+      };
+
       $("photo").src=photo.signedUrl;
     });
+
     $("participantCard").classList.remove("hidden");
     $("mark").disabled=false;
-    message($("status"),"Participant verified. Compare the registered photo with the person physically present, then press MARK PRESENT.","ok");
-    $("participantCard").scrollIntoView({behavior:"smooth",block:"center"});
+
+    message(
+      $("status"),
+      "Participant verified. Compare the registered photo with the person physically present, then press MARK PRESENT.",
+      "ok"
+    );
+
+    $("participantCard").scrollIntoView({
+      behavior:"smooth",
+      block:"center"
+    });
+
   }catch(err){
     clearParticipant();
-    message($("status"),err?.message||"Lookup failed.","err");
+
+    message(
+      $("status"),
+      err?.message||"Lookup failed.",
+      "err"
+    );
   }
 }
+
+/* MARK ATTENDANCE ONLY AFTER STAFF CONFIRMATION */
+
 $("mark").addEventListener("click",async()=>{
   if(!participant || busy) return;
-  if(!participant.photoLoaded || !$("photo").complete || $("photo").naturalWidth===0){
-    message($("result"),"The registered photo must load successfully before attendance can be recorded.","err");
+
+  if(
+    !participant.photoLoaded ||
+    !$("photo").complete ||
+    $("photo").naturalWidth===0
+  ){
+    message(
+      $("result"),
+      "The registered photo must load successfully before attendance can be recorded.",
+      "err"
+    );
+
     $("result").classList.remove("hidden");
     return;
   }
-  if(!confirm("Confirm that you personally compared the participant with the registered photo and verified their presence at Fajr?")) return;
+
+  if(!confirm(
+    "Confirm that you personally compared the participant with the registered photo and verified their presence at Fajr?"
+  )){
+    return;
+  }
+
   busy=true;
   $("mark").disabled=true;
   $("clear").disabled=true;
+
   try{
-    const {data,error}=await db.rpc("raf_supervisor_mark_present",{p_lookup:participant.lookup,p_method:participant.method});
+    const {data,error}=await db.rpc(
+      "raf_supervisor_mark_present",
+      {
+        p_lookup:participant.lookup,
+        p_method:participant.method
+      }
+    );
+
     if(error) throw error;
+
     if(data?.duplicate){
-      message($("result"),data.message||"Attendance has already been recorded today.","warn");
+      message(
+        $("result"),
+        data.message||"Attendance has already been recorded today.",
+        "warn"
+      );
+
       $("result").classList.remove("hidden");
       return;
     }
-    if(!data?.success) throw new Error(data?.message||"Attendance could not be recorded.");
-    message($("result"),"Attendance recorded. "+(data.full_name||participant.data.full_name)+" · "+(data.membership_code||participant.data.membership_code),"ok");
+
+    if(!data?.success){
+      throw new Error(
+        data?.message||"Attendance could not be recorded."
+      );
+    }
+
+    message(
+      $("result"),
+      "Attendance recorded. "+
+      (data.full_name||participant.data.full_name)+
+      " · "+
+      (data.membership_code||participant.data.membership_code),
+      "ok"
+    );
+
     $("result").classList.remove("hidden");
+
   }catch(err){
-    message($("result"),err?.message||"Attendance could not be recorded.","err");
+    message(
+      $("result"),
+      err?.message||"Attendance could not be recorded.",
+      "err"
+    );
+
     $("result").classList.remove("hidden");
+
   }finally{
     busy=false;
     $("clear").disabled=false;
     $("mark").disabled=!participant?.photoLoaded;
   }
 });
+
 $("clear").addEventListener("click",clearParticipant);
-db.auth.getSession().then(({data})=>data.session?enter():showLogin());
+
+/* INITIAL SESSION CHECK */
+
+db.auth.getSession()
+.then(({data,error})=>{
+  if(error) throw error;
+  return data.session ? enter() : showLogin();
+})
+.catch(err=>{
+  showLogin();
+  message(
+    $("loginMsg"),
+    err.message||"Could not check login session.",
+    "err"
+  );
+});
+
 </script>
-</body></html>
+</body>
+</html>
