@@ -2533,42 +2533,58 @@ async function loadAttendanceDashboard(){
   if(!founderUser || isLoadingAttendance) return;
 
   isLoadingAttendance = true;
+  const errors = [];
 
   try{
-    await loadAttendanceMasjids();
-    await loadAttendanceSessions();
-    await loadAttendanceRecords();
-    await loadGlobalAttendanceSchedules();
+    // Load each area independently. A permission problem in the global
+    // schedule list must not hide working attendance records (or vice versa).
+    try{
+      await loadAttendanceMasjids();
+    }catch(error){
+      console.error("Attendance Masjid list error:",error);
+      errors.push("Masjids: " + (error.message || "Unable to load approved Masjids"));
+    }
 
-    updateAttendanceStats();
-    renderAttendancePending();
-    renderAttendanceHistory();
+    try{
+      await loadAttendanceSessions();
+    }catch(error){
+      console.error("Attendance session list error:",error);
+      errors.push("Sessions: " + (error.message || "Unable to load sessions"));
+    }
 
-  }catch(error){
-    console.error("Attendance loading error:",error);
+    try{
+      await loadAttendanceRecords();
+      updateAttendanceStats();
+      renderAttendancePending();
+      renderAttendanceHistory();
+    }catch(error){
+      console.error("Attendance records error:",error);
+      const detail = error.message || "Unknown attendance-record loading error";
+      errors.push("Attendance records: " + detail);
+      document.getElementById("attPendingRows").innerHTML = `
+        <tr><td colspan="5" class="empty">Could not load attendance records: ${escapeHTML(detail)}</td></tr>`;
+      document.getElementById("attHistoryRows").innerHTML = `
+        <tr><td colspan="5" class="empty">Could not load attendance history: ${escapeHTML(detail)}</td></tr>`;
+    }
 
-    document.getElementById("attPendingRows").innerHTML = `
-      <tr>
-        <td colspan="5" class="empty">
-          Unable to load attendance records. Check Supabase permissions and table columns.
-        </td>
-      </tr>
-    `;
+    try{
+      await loadGlobalAttendanceSchedules();
+    }catch(error){
+      console.error("Global attendance schedule list error:",error);
+      const detail = error.message || "Unknown schedule-list loading error";
+      errors.push("Global schedules: " + detail);
+      const rows = document.getElementById("globalAttendanceScheduleRows");
+      if(rows) rows.innerHTML = `<tr><td colspan="7" class="empty">Could not load global schedules: ${escapeHTML(detail)}</td></tr>`;
+      showAttendanceMessage("gasScheduleListMessage",detail,true);
+    }
 
-    document.getElementById("attHistoryRows").innerHTML = `
-      <tr>
-        <td colspan="5" class="empty">
-          Attendance history could not be loaded.
-        </td>
-      </tr>
-    `;
-
-    showAttendanceMessage(
-      "gasScheduleListMessage",
-      error.message || "Attendance loading failed.",
-      true
-    );
-
+    if(errors.length){
+      console.warn("Some attendance dashboard sections could not load:",errors);
+      showAttendanceMessage("gasScheduleListMessage",errors.join(" | "),true);
+    }else{
+      const message=document.getElementById("gasScheduleListMessage");
+      if(message) message.className="message";
+    }
   }finally{
     isLoadingAttendance = false;
   }
