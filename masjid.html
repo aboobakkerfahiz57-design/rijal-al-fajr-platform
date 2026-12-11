@@ -108,7 +108,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{aut
 const $=id=>document.getElementById(id);
 let user=null,profile=null,staff=null,masjid=null,booting=false;
 const allowedRoles=["masjid_president","imam","volunteer"];
-const roleMap={masjid_president:"Masjid President",imam:"Imam",volunteer:"Volunteer"};
+const roleMap={masjid_president:"Masjid President",president:"Masjid President",imam:"Imam",volunteer:"Volunteer"};
 const canManageAttendance=()=>!!staff&&["president","imam"].includes(staff.staff_role);
 const canPublish=()=>!!profile&&["masjid_president","imam"].includes(profile.role);
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
