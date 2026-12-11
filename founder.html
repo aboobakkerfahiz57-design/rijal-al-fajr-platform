@@ -4107,7 +4107,11 @@ async function loadMembershipWindows(){
     const {data,error}=await db.rpc("get_raf_membership_window_dashboard");
     if(error)throw error;
     const payload=Array.isArray(data)?data:(data?.windows||data?.data||[]);
-    membershipWindowRows=Array.isArray(payload)?payload:[];
+    // SQL returns `window_status`; normalize it to the UI's `status` property.
+    membershipWindowRows=Array.isArray(payload)?payload.map(row=>({
+      ...row,
+      status: row.window_status ?? row.status ?? "unknown"
+    })):[];
     mwRender();$("mwLastUpdated").textContent="Updated "+new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";
     clearMessage("mwPageMessage");
     if(membershipWindowTicker)clearInterval(membershipWindowTicker);
