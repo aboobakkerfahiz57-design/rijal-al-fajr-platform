@@ -105,6 +105,13 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
 .panel{padding:14px;overflow-x:auto}.top-actions{gap:6px}.logout-btn{padding:8px}
 }
 
+/* Global Fajr Attendance Scheduler */
+.gas-summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.gas-summary span{font-size:9px;padding:6px 9px;border-radius:20px;background:#eef4ef;color:#315b43}
+.gas-actions{display:flex;gap:7px;flex-wrap:wrap}
+.gas-actions .btn{padding:7px 10px}
+.gas-status{white-space:nowrap}
+.gas-time{font-variant-numeric:tabular-nums;white-space:nowrap}
 /* Membership Window Management */
 .mw-countdown{font-variant-numeric:tabular-nums;font-weight:bold;color:var(--g);white-space:nowrap}
 .mw-actions{display:flex;gap:6px;flex-wrap:wrap}.mw-actions .btn{padding:7px 10px}
@@ -445,9 +452,7 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
   </div>
 
   <div class="notice">
-    Attendance window: 04:00 AM – 06:00 AM IST.
-    NFC check-in identifies the participant. Authorised masjid staff
-    must verify physical presence before attendance is counted.
+    One common attendance schedule applies to every approved Masjid. Set the date, opening time and closing time in IST below. Attendance access is enforced by the existing Supabase schedule-validation functions. NFC check-in still requires authorised staff verification.
   </div>
 
   <div class="stats">
@@ -471,28 +476,49 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
 
   <div class="panel">
     <div class="panel-head">
-      <h3>Open Fajr Attendance Session</h3>
-      <span>Founder control</span>
+      <h3>Schedule Global Fajr Attendance</h3>
+      <span>All approved Masjids · IST</span>
     </div>
-
-    <div class="form-grid">
-      <div class="field">
-        <label>Masjid</label>
-        <select id="attMasjidSelect">
-          <option value="">Loading approved masjids...</option>
-        </select>
+    <form id="globalAttendanceScheduleForm">
+      <div class="form-grid">
+        <div class="field">
+          <label for="gasAttendanceDate">Attendance date *</label>
+          <input type="date" id="gasAttendanceDate" required>
+        </div>
+        <div class="field">
+          <label>Masjid coverage</label>
+          <input value="All approved Masjids" readonly>
+        </div>
+        <div class="field">
+          <label for="gasOpensAt">Common opening time (IST) *</label>
+          <input type="time" id="gasOpensAt" required>
+        </div>
+        <div class="field">
+          <label for="gasClosesAt">Common closing time (IST) *</label>
+          <input type="time" id="gasClosesAt" required>
+        </div>
+        <div class="field full">
+          <p class="help">This creates one global schedule and one attendance session for each approved Masjid. The database checks the scheduled date and time for NFC, QR and manual attendance. Choose a closing time before Iqamah at every participating Masjid.</p>
+        </div>
       </div>
-      <div class="field">
-        <label>Session date</label>
-        <input type="date" id="attSessionDate">
-      </div>
-    </div>
+      <button class="btn btn-gold" id="gasScheduleButton" type="submit">Schedule Attendance</button>
+      <div class="message" id="gasScheduleMessage" aria-live="polite"></div>
+    </form>
+  </div>
 
-    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
-      <button class="btn" id="openAttendanceSession">Open Session</button>
-      <button class="btn btn-red" id="closeAttendanceSession">Close Selected Session</button>
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Global Attendance Schedule</h3>
+      <button class="btn btn-outline" type="button" id="refreshGlobalAttendance">↻ Refresh Schedules</button>
     </div>
-    <div class="success" id="attSessionMessage"></div>
+    <p class="section-note">The status below is calculated using current IST and the saved opening/closing times. Cancelling a schedule also cancels its generated Masjid sessions.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Coverage</th><th>Opens (IST)</th><th>Closes (IST)</th><th>Sessions</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="globalAttendanceScheduleRows"><tr><td colspan="7" class="empty">Loading schedules...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="message" id="gasScheduleListMessage" aria-live="polite"></div>
   </div>
 
   <div class="panel">
@@ -932,7 +958,7 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
       <div class="field"><label>Minimum participant age</label><input value="8 years" readonly></div>
       <div class="field"><label>Maximum participant age</label><input value="15 years" readonly></div>
       <div class="field"><label>Challenge duration</label><input value="40 consecutive verified days" readonly></div>
-      <div class="field"><label>Attendance window</label><input value="04:00 AM – 06:00 AM IST" readonly></div>
+      <div class="field"><label>Attendance window</label><input value="Founder-scheduled global IST timing" readonly></div>
       <div class="field"><label>Official contact</label><input value="rijalalfajrdk@gmail.com" readonly></div>
       <div class="field"><label>Backend</label><input value="Supabase" readonly></div>
     </div>
@@ -2027,6 +2053,7 @@ let attendanceRecords = [];
 let attendanceMasjids = [];
 let attendanceMemberships = [];
 let attendanceParticipants = [];
+let globalAttendanceSchedules = [];
 let isLoadingAttendance = false;
 
 /* ---------- IST DATE AND TIME HELPERS ---------- */
@@ -2043,6 +2070,40 @@ function getIndiaDate(){
   parts.forEach(part => values[part.type] = part.value);
 
   return `${values.year}-${values.month}-${values.day}`;
+}
+
+function getIndiaTimeHHMM(){
+  return new Intl.DateTimeFormat("en-GB",{
+    timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+  }).format(new Date());
+}
+
+function formatScheduleTime(value){
+  if(!value)return "—";
+  const parts=String(value).slice(0,5).split(":");
+  if(parts.length!==2)return escapeHTML(value);
+  const h=Number(parts[0]),m=Number(parts[1]);
+  if(!Number.isFinite(h)||!Number.isFinite(m))return escapeHTML(value);
+  const suffix=h>=12?"PM":"AM";
+  return `${String(h%12||12).padStart(2,"0")}:${String(m).padStart(2,"0")} ${suffix}`;
+}
+
+function getGlobalScheduleState(schedule){
+  if(schedule.schedule_status==="cancelled")return {label:"Cancelled",className:"red"};
+  const today=getIndiaDate();
+  const now=getIndiaTimeHHMM();
+  if(schedule.attendance_date>today)return {label:"Scheduled",className:"gold"};
+  if(schedule.attendance_date<today)return {label:"Closed",className:"grey"};
+  if(now<String(schedule.opens_at).slice(0,5))return {label:"Scheduled",className:"gold"};
+  if(now<String(schedule.closes_at).slice(0,5))return {label:"Open now",className:"green"};
+  return {label:"Closed",className:"grey"};
+}
+
+function isSessionWithinGlobalWindow(session){
+  if(!session||session.session_status==="cancelled"||session.session_status==="closed")return false;
+  if(session.session_date!==getIndiaDate())return false;
+  const now=getIndiaTimeHHMM();
+  return now>=String(session.opens_at||"").slice(0,5) && now<String(session.closes_at||"").slice(0,5);
 }
 
 function formatIndiaTime(value){
@@ -2122,8 +2183,6 @@ function getAttendanceMasjidName(masjidId){
 /* ---------- LOAD APPROVED MASJIDS ---------- */
 
 async function loadAttendanceMasjids(){
-  const select = document.getElementById("attMasjidSelect");
-
   const {data,error} = await db
     .from("masjids")
     .select("id,masjid_name")
@@ -2131,23 +2190,7 @@ async function loadAttendanceMasjids(){
     .order("masjid_name");
 
   if(error) throw error;
-
   attendanceMasjids = data || [];
-
-  const previousValue = select.value;
-
-  select.innerHTML = `
-    <option value="">Select an approved masjid</option>
-    ${attendanceMasjids.map(m => `
-      <option value="${escapeHTML(m.id)}">
-        ${escapeHTML(m.masjid_name)}
-      </option>
-    `).join("")}
-  `;
-
-  if(attendanceMasjids.some(m => m.id === previousValue)){
-    select.value = previousValue;
-  }
 }
 
 /* ---------- LOAD ATTENDANCE SESSIONS ---------- */
@@ -2166,8 +2209,10 @@ async function loadAttendanceSessions(){
   const activeSelect = document.getElementById("attActiveSession");
   const previousValue = activeSelect.value;
 
-  const openSessions = attendanceSessions.filter(
-    session => session.session_status === "open"
+  // Global schedules create sessions as "scheduled". The existing database
+  // validation permits attendance only inside the saved IST time window.
+  const openSessions = attendanceSessions.filter(session =>
+    session.session_status === "open" || isSessionWithinGlobalWindow(session)
   );
 
   activeSelect.innerHTML = `
@@ -2385,6 +2430,103 @@ function renderAttendanceHistory(){
   `).join("");
 }
 
+/* ---------- GLOBAL ATTENDANCE SCHEDULER ---------- */
+
+async function loadGlobalAttendanceSchedules(){
+  const body=$("globalAttendanceScheduleRows");
+  if(!body)return;
+  body.innerHTML='<tr><td colspan="7" class="empty">Loading global schedules...</td></tr>';
+  const {data,error}=await db
+    .from("raf_fajr_attendance_schedules")
+    .select("*")
+    .order("attendance_date",{ascending:false})
+    .limit(100);
+  if(error)throw error;
+  globalAttendanceSchedules=data||[];
+  renderGlobalAttendanceSchedules();
+}
+
+function renderGlobalAttendanceSchedules(){
+  const body=$("globalAttendanceScheduleRows");
+  if(!body)return;
+  if(!globalAttendanceSchedules.length){
+    body.innerHTML='<tr><td colspan="7" class="empty">No global attendance schedules have been created yet.</td></tr>';
+    return;
+  }
+  body.innerHTML=globalAttendanceSchedules.map(schedule=>{
+    const sessions=attendanceSessions.filter(session=>session.session_date===schedule.attendance_date);
+    const state=getGlobalScheduleState(schedule);
+    const canCancel=schedule.schedule_status!=="cancelled" && state.label!=="Closed";
+    return `<tr>
+      <td><strong>${escapeHTML(formatDate(schedule.attendance_date))}</strong></td>
+      <td>All approved Masjids</td>
+      <td class="gas-time">${escapeHTML(formatScheduleTime(schedule.opens_at))}</td>
+      <td class="gas-time">${escapeHTML(formatScheduleTime(schedule.closes_at))}</td>
+      <td>${sessions.length}</td>
+      <td class="gas-status"><span class="status ${state.className}">${state.label}</span></td>
+      <td>${canCancel?`<div class="gas-actions"><button type="button" class="btn btn-red" data-gas-cancel="${escapeHTML(schedule.id)}">Cancel</button></div>`:"—"}</td>
+    </tr>`;
+  }).join("");
+}
+
+$("globalAttendanceScheduleForm")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!founderUser){showAttendanceMessage("gasScheduleMessage","Active Founder login is required.",true);return;}
+  const attendanceDate=$("gasAttendanceDate").value;
+  const opensAt=$("gasOpensAt").value;
+  const closesAt=$("gasClosesAt").value;
+  if(!attendanceDate||!opensAt||!closesAt){showAttendanceMessage("gasScheduleMessage","Enter the attendance date, opening time and closing time.",true);return;}
+  if(closesAt<=opensAt){showAttendanceMessage("gasScheduleMessage","Closing time must be later than opening time.",true);return;}
+  const button=$("gasScheduleButton");button.disabled=true;button.textContent="Scheduling...";
+  try{
+    const {data,error}=await db.rpc("create_raf_global_fajr_schedule",{
+      p_attendance_date:attendanceDate,
+      p_opens_at:opensAt,
+      p_closes_at:closesAt
+    });
+    if(error)throw error;
+    if(data?.success===false)throw new Error(data.message||"Global attendance schedule could not be created.");
+    const created=data?.sessions_created;
+    showAttendanceMessage("gasScheduleMessage",data?.message||`Global attendance scheduled for all approved Masjids${Number.isFinite(Number(created))?` (${created} sessions created)`:""}.`,false);
+    $("globalAttendanceScheduleForm").reset();
+    $("gasAttendanceDate").min=getIndiaDate();
+    await loadAttendanceDashboard();
+  }catch(error){
+    console.error("Global attendance schedule error:",error);
+    showAttendanceMessage("gasScheduleMessage",error.message||"Unable to schedule global attendance.",true);
+  }finally{button.disabled=false;button.textContent="Schedule Attendance";}
+});
+
+$("refreshGlobalAttendance")?.addEventListener("click",async()=>{
+  try{await loadAttendanceDashboard();showAttendanceMessage("gasScheduleListMessage","Global schedules refreshed.");}
+  catch(error){showAttendanceMessage("gasScheduleListMessage",error.message||"Unable to refresh schedules.",true);}
+});
+
+$("globalAttendanceScheduleRows")?.addEventListener("click",async event=>{
+  const button=event.target.closest("button[data-gas-cancel]");
+  if(!button)return;
+  if(!founderUser){alert("Active Founder login is required.");return;}
+  const scheduleId=button.dataset.gasCancel;
+  const schedule=globalAttendanceSchedules.find(row=>String(row.id)===String(scheduleId));
+  if(!schedule)return;
+  if(!confirm(`Cancel the global attendance schedule for ${formatDate(schedule.attendance_date)}? Attendance will be blocked for all Masjids in this schedule.`))return;
+  button.disabled=true;button.textContent="Cancelling...";
+  try{
+    const {error:scheduleError}=await db.from("raf_fajr_attendance_schedules")
+      .update({schedule_status:"cancelled"}).eq("id",scheduleId);
+    if(scheduleError)throw scheduleError;
+    const {error:sessionError}=await db.from("attendance_sessions")
+      .update({session_status:"cancelled"}).eq("session_date",schedule.attendance_date);
+    if(sessionError)throw sessionError;
+    await loadAttendanceDashboard();
+    showAttendanceMessage("gasScheduleListMessage","Global schedule and its Masjid sessions were cancelled.");
+  }catch(error){
+    console.error("Cancel global attendance schedule:",error);
+    showAttendanceMessage("gasScheduleListMessage",error.message||"Unable to cancel schedule.",true);
+    button.disabled=false;button.textContent="Cancel";
+  }
+});
+
 /* ---------- MAIN ATTENDANCE LOADER ---------- */
 
 async function loadAttendanceDashboard(){
@@ -2396,6 +2538,7 @@ async function loadAttendanceDashboard(){
     await loadAttendanceMasjids();
     await loadAttendanceSessions();
     await loadAttendanceRecords();
+    await loadGlobalAttendanceSchedules();
 
     updateAttendanceStats();
     renderAttendancePending();
@@ -2421,7 +2564,7 @@ async function loadAttendanceDashboard(){
     `;
 
     showAttendanceMessage(
-      "attSessionMessage",
+      "gasScheduleListMessage",
       error.message || "Attendance loading failed.",
       true
     );
@@ -2431,272 +2574,9 @@ async function loadAttendanceDashboard(){
   }
 }
 
-/* ---------- OPEN SESSION ---------- */
-
-document.getElementById("openAttendanceSession")
-.addEventListener("click",async () => {
-  if(!founderUser) return;
-
-  const masjidId = document.getElementById("attMasjidSelect").value;
-  const sessionDate = document.getElementById("attSessionDate").value;
-
-  if(!masjidId){
-    alert("Please select an approved masjid.");
-    return;
-  }
-
-  if(!sessionDate){
-    alert("Please select the session date.");
-    return;
-  }
-
-  const button = document.getElementById("openAttendanceSession");
-  button.disabled = true;
-  button.textContent = "Opening...";
-
-  try{
-    const {data,error} = await db.rpc(
-      "open_raf_attendance_session",
-      {
-        p_masjid_id:masjidId,
-        p_session_date:sessionDate
-      }
-    );
-
-    if(error) throw error;
-
-    if(data?.success === false){
-      throw new Error(data.message || "Session could not be opened.");
-    }
-
-    showAttendanceMessage(
-      "attSessionMessage",
-      data?.message || "Fajr attendance session opened successfully."
-    );
-
-    await loadAttendanceDashboard();
-
-    if(data?.session_id){
-      document.getElementById("attActiveSession").value =
-        data.session_id;
-    }
-
-  }catch(error){
-    console.error("Open attendance session error:",error);
-
-    showAttendanceMessage(
-      "attSessionMessage",
-      error.message || "Unable to open session.",
-      true
-    );
-
-  }finally{
-    button.disabled = false;
-    button.textContent = "Open Session";
-  }
-});
-
-/* ---------- CLOSE SESSION ---------- */
-
-document.getElementById("closeAttendanceSession")
-.addEventListener("click",async () => {
-  if(!founderUser) return;
-
-  const sessionId = document.getElementById("attActiveSession").value;
-
-  if(!sessionId){
-    alert("Please select an active session first.");
-    return;
-  }
-
-  if(!confirm("Are you sure you want to close this Fajr attendance session?")){
-    return;
-  }
-
-  const button = document.getElementById("closeAttendanceSession");
-  button.disabled = true;
-  button.textContent = "Closing...";
-
-  try{
-    const {data,error} = await db.rpc(
-      "close_raf_attendance_session",
-      {
-        p_session_id:sessionId
-      }
-    );
-
-    if(error) throw error;
-
-    if(data?.success === false){
-      throw new Error(data.message || "Session could not be closed.");
-    }
-
-    showAttendanceMessage(
-      "attSessionMessage",
-      data?.message || "Attendance session closed successfully."
-    );
-
-    await loadAttendanceDashboard();
-
-  }catch(error){
-    console.error("Close attendance session error:",error);
-
-    showAttendanceMessage(
-      "attSessionMessage",
-      error.message || "Unable to close session.",
-      true
-    );
-
-  }finally{
-    button.disabled = false;
-    button.textContent = "Close Selected Session";
-  }
-});
-
-/* ---------- NFC CHECK-IN ---------- */
-
-document.getElementById("submitNfcCheckin")
-.addEventListener("click",async () => {
-  if(!founderUser) return;
-
-  const sessionId = document.getElementById("attActiveSession").value;
-  const cardUID = document.getElementById("attCardUID").value.trim();
-
-  if(!sessionId){
-    alert("Please select an active attendance session.");
-    return;
-  }
-
-  if(!cardUID){
-    alert("Please enter or scan the physical NFC card UID.");
-    return;
-  }
-
-  const button = document.getElementById("submitNfcCheckin");
-  button.disabled = true;
-  button.textContent = "Recording...";
-
-  try{
-    const {data,error} = await db.rpc(
-      "raf_nfc_checkin",
-      {
-        p_session_id:sessionId,
-        p_card_uid:cardUID
-      }
-    );
-
-    if(error) throw error;
-
-    if(data?.success === false){
-      throw new Error(data.message || "NFC check-in failed.");
-    }
-
-    showAttendanceMessage(
-      "attCheckinMessage",
-      data?.message || (
-        data?.duplicate
-          ? "This participant already has a check-in for this date."
-          : "NFC check-in recorded. Staff verification is still required."
-      )
-    );
-
-    document.getElementById("attCardUID").value = "";
-
-    await loadAttendanceDashboard();
-
-  }catch(error){
-    console.error("NFC check-in error:",error);
-
-    showAttendanceMessage(
-      "attCheckinMessage",
-      error.message || "Unable to record NFC check-in.",
-      true
-    );
-
-  }finally{
-    button.disabled = false;
-    button.textContent = "Record NFC Check-in";
-  }
-});
-
-/* ---------- VERIFY OR REJECT ATTENDANCE ---------- */
-
-document.getElementById("attPendingRows")
-.addEventListener("click",async event => {
-  const button = event.target.closest("button[data-attendance-action]");
-
-  if(!button || !founderUser) return;
-
-  const recordId = button.dataset.recordId;
-  const decision = button.dataset.attendanceAction;
-
-  const record = attendanceRecords.find(item => item.id === recordId);
-
-  if(!record) return;
-
-  const participantName = getAttendanceParticipantName(
-    record.membership_id
-  );
-
-  if(decision === "verified"){
-    if(!confirm(
-      "Confirm that " + participantName +
-      " was physically present for Fajr?"
-    )){
-      return;
-    }
-  }
-
-  let notes = null;
-
-  if(decision === "rejected"){
-    notes = prompt(
-      "Enter the reason for rejecting this attendance record:"
-    );
-
-    if(notes === null) return;
-
-    if(notes.trim().length < 3){
-      alert("Please enter a clear reason.");
-      return;
-    }
-  }
-
-  button.disabled = true;
-
-  try{
-    const {data,error} = await db.rpc(
-      "verify_raf_attendance",
-      {
-        p_record_id:recordId,
-        p_decision:decision,
-        p_notes:notes
-      }
-    );
-
-    if(error) throw error;
-
-    if(data?.success === false){
-      throw new Error(data.message || "Attendance review failed.");
-    }
-
-    alert(
-      data?.message ||
-      (decision === "verified"
-        ? "Attendance verified successfully."
-        : "Attendance rejected successfully.")
-    );
-
-    await loadAttendanceDashboard();
-
-  }catch(error){
-    console.error("Attendance verification error:",error);
-
-    alert("Unable to review attendance: " + error.message);
-
-    await loadAttendanceDashboard();
-  }
-});
+/* ---------- GLOBAL ATTENDANCE SCHEDULER DEFAULTS ---------- */
+$("gasAttendanceDate").min=getIndiaDate();
+$("gasAttendanceDate").value=getIndiaDate();
 
 /* ---------- ATTENDANCE SEARCH AND REFRESH ---------- */
 
@@ -2705,11 +2585,6 @@ document.getElementById("attHistorySearch")
 
 document.getElementById("refreshAttendance")
 .addEventListener("click",loadAttendanceDashboard);
-
-/* ---------- INITIAL ATTENDANCE DATE ---------- */
-
-document.getElementById("attSessionDate").value = getIndiaDate();
-
 
 window.generateParticipantProfileLink = async function(membershipId, cardId) {
     if (!founderUser) {
