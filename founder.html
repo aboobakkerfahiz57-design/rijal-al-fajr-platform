@@ -105,6 +105,11 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
 .panel{padding:14px;overflow-x:auto}.top-actions{gap:6px}.logout-btn{padding:8px}
 }
 
+/* Membership Window Management */
+.mw-countdown{font-variant-numeric:tabular-nums;font-weight:bold;color:var(--g);white-space:nowrap}
+.mw-actions{display:flex;gap:6px;flex-wrap:wrap}.mw-actions .btn{padding:7px 10px}
+.mw-status{white-space:nowrap}
+
 /* Certificate Management */
 .certificate-preview{background:#fffdf7;border:1px solid #e7dfc9;border-radius:8px;padding:22px;text-align:center}
 .certificate-preview h2{font-family:Georgia,serif;color:var(--g);letter-spacing:2px;margin:8px 0}
@@ -167,6 +172,7 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
     <button class="active" data-view="overview"><span class="nav-icon">⌂</span>Overview</button>
     <button data-view="mosques"><span class="nav-icon">▤</span>Masjid Management</button>
     <button data-view="members"><span class="nav-icon">♙</span>Memberships</button>
+    <button data-view="membershipWindows"><span class="nav-icon">◷</span>Membership Window Management</button>
     <button data-view="cards"><span class="nav-icon">▣</span>NFC Card Management</button>
     <button data-view="attendance"><span class="nav-icon">◷</span>Attendance</button>
     <button data-view="challenges"><span class="nav-icon">✦</span>Challenge Progress</button>
@@ -290,6 +296,34 @@ td{padding:13px 9px;border-bottom:1px solid var(--line);color:#52645a;vertical-a
   <div class="stat-card"><small>Net revenue</small><h3 id="rafFinNet">₹0</h3></div>
 </div>
 <div class="table-wrap"><table><thead><tr><th>Membership Code</th><th>Participant</th><th>Masjid</th><th>Guardian</th><th>Age</th><th>Status</th><th>Payment</th><th>Registered</th><th>Actions</th></tr></thead><tbody id="memberRows"><tr><td colspan="9" class="empty">Loading...</td></tr></tbody></table></div>
+  </div>
+</section>
+
+<section class="view" id="membershipWindows">
+  <div class="page-title">
+    <div><h1>Membership Window Management</h1><p>Schedule and control seven-day registration windows for approved Masjids.</p></div>
+    <button class="btn btn-outline" id="refreshMembershipWindows">↻ Refresh Windows</button>
+  </div>
+  <div class="notice">Each window remains open for exactly seven days (168 hours) from its scheduled opening time, using IST. Registration is blocked by the database outside an active window. A Founder can close an open window early.</div>
+  <div class="panel">
+    <div class="panel-head"><h3>Schedule a Registration Window</h3><span>Founder only · IST</span></div>
+    <form id="membershipWindowForm" class="form-grid">
+      <div class="field"><label for="mwMasjid">Approved Masjid</label><select id="mwMasjid" required><option value="">Loading approved Masjids...</option></select></div>
+      <div class="field"><label for="mwOpensAt">Opening date and time (IST)</label><input id="mwOpensAt" type="datetime-local" required></div>
+      <div class="field full"><p class="help">The closing time is calculated automatically as exactly 168 hours after opening. Previously scheduled windows remain visible below.</p></div>
+      <div class="field full"><div class="mw-actions"><button class="btn" id="mwScheduleButton" type="submit">Schedule 7-Day Window</button></div><div class="message" id="mwFormMessage"></div></div>
+    </form>
+  </div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Total Applications</span><div class="stat-number" id="mwTotal">—</div></div>
+    <div class="stat"><span class="stat-label">Pending</span><div class="stat-number" id="mwPending">—</div></div>
+    <div class="stat"><span class="stat-label">Approved</span><div class="stat-number" id="mwApproved">—</div></div>
+    <div class="stat"><span class="stat-label">Rejected</span><div class="stat-number" id="mwRejected">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Masjid Registration Windows</h3><span id="mwLastUpdated">Not loaded</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Masjid</th><th>Status</th><th>Opens (IST)</th><th>Closes (IST)</th><th>Countdown</th><th>Total</th><th>Pending</th><th>Approved</th><th>Rejected</th><th>Action</th></tr></thead><tbody id="membershipWindowRows"><tr><td colspan="10" class="empty">Loading...</td></tr></tbody></table></div>
+    <div class="message" id="mwPageMessage"></div>
   </div>
 </section>
 
@@ -925,7 +959,7 @@ let founderUser=null,founderProfile=null,masjidRecords=[],memberRecords=[],membe
 let isLoadingMasjids=false,isLoadingMembers=false;
 
 const titles={
-overview:"Founder Overview",mosques:"Masjid Management",members:"Membership Management",
+overview:"Founder Overview",mosques:"Masjid Management",members:"Membership Management",membershipWindows:"Membership Window Management",
 cards:"NFC Card Management",attendance:"Fajr Attendance",challenges:"Challenge Progress",certificates:"Certificate Management",
 announcements:"Announcements & Prizes",sponsors:"Sponsorship Management",
 expenses:"Expenses",staff:"Staff Management",staffMessages:"Private Staff Messages",reports:"Reports",settings:"Platform Settings"
@@ -954,6 +988,7 @@ function showView(id){
  window.scrollTo({top:0,behavior:"smooth"});
  if(id==="mosques")loadMasjids();
  if(id==="members"){loadApprovedMasjids();loadMembers();}
+ if(id==="membershipWindows")loadMembershipWindows();
 }
 window.showView=showView;
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
@@ -4000,6 +4035,120 @@ rafEl("awardPrizeButton")?.addEventListener("click", rafSavePrizeAward);
     };
   }
 })();
+
+
+/* Founder-only Membership Window Management */
+let membershipWindowRows = [];
+let membershipWindowTicker = null;
+let mwExpiryRefreshPending = false;
+function mwFounderReady(){
+  return !!founderUser && founderProfile?.role === "founder" && founderProfile?.is_active === true;
+}
+function mwDateTime(value){
+  if(!value)return "—";
+  const d=new Date(value);
+  return Number.isNaN(d.getTime())?"—":d.toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true})+" IST";
+}
+function mwCountdown(row){
+  if(row.status!=="open")return row.status==="scheduled"?"Opens at scheduled time":"—";
+  const end=new Date(row.closes_at).getTime();
+  const seconds=Math.max(0,Math.floor((end-Date.now())/1000));
+  if(!Number.isFinite(seconds)||seconds<=0)return "Closing…";
+  const days=Math.floor(seconds/86400),hours=Math.floor(seconds%86400/3600),minutes=Math.floor(seconds%3600/60),secs=seconds%60;
+  return `${days}d ${String(hours).padStart(2,"0")}h ${String(minutes).padStart(2,"0")}m ${String(secs).padStart(2,"0")}s`;
+}
+function mwStatusBadge(status){
+  const cls={open:"green",scheduled:"gold",closed:"grey",not_scheduled:"grey"};
+  const label={open:"Open",scheduled:"Scheduled",closed:"Closed",not_scheduled:"Not scheduled"};
+  return `<span class="status ${cls[status]||"grey"} mw-status">${label[status]||escapeHTML(status||"Unknown")}</span>`;
+}
+function mwRender(){
+  const rows=membershipWindowRows;
+  const totals=rows.reduce((a,r)=>({total:a.total+Number(r.total_applications||0),pending:a.pending+Number(r.pending_applications||0),approved:a.approved+Number(r.approved_applications||0),rejected:a.rejected+Number(r.rejected_applications||0)}),{total:0,pending:0,approved:0,rejected:0});
+  $("mwTotal").textContent=totals.total;$("mwPending").textContent=totals.pending;$("mwApproved").textContent=totals.approved;$("mwRejected").textContent=totals.rejected;
+  if(!rows.length){$("membershipWindowRows").innerHTML='<tr><td colspan="10" class="empty">No approved Masjids or membership windows found.</td></tr>';return;}
+  $("membershipWindowRows").innerHTML=rows.map(r=>{
+    const closeable=r.status==="open";
+    const action=closeable?`<button class="btn btn-red" data-mw-close="${escapeHTML(r.window_id||r.id)}">Close now</button>`:"—";
+    return `<tr><td><strong>${escapeHTML(r.masjid_name||"—")}</strong></td><td>${mwStatusBadge(r.status)}</td><td>${mwDateTime(r.opens_at)}</td><td>${mwDateTime(r.closes_at)}</td><td class="mw-countdown" data-mw-countdown="${escapeHTML(r.window_id||r.id||"")}">${mwCountdown(r)}</td><td>${Number(r.total_applications||0)}</td><td>${Number(r.pending_applications||0)}</td><td>${Number(r.approved_applications||0)}</td><td>${Number(r.rejected_applications||0)}</td><td>${action}</td></tr>`;
+  }).join("");
+}
+function mwTick(){
+  const now=Date.now();
+  const crossedBoundary=membershipWindowRows.some(r=>
+    (r.status==="scheduled" && r.opens_at && new Date(r.opens_at).getTime()<=now) ||
+    (r.status==="open" && r.closes_at && new Date(r.closes_at).getTime()<=now)
+  );
+  if(crossedBoundary&&!mwExpiryRefreshPending){
+    mwExpiryRefreshPending=true;
+    loadMembershipWindows().finally(()=>{mwExpiryRefreshPending=false;});
+    return;
+  }
+  membershipWindowRows.forEach(r=>{
+    const id=String(r.window_id||r.id||"");
+    const node=document.querySelector(`[data-mw-countdown="${CSS.escape(id)}"]`);
+    if(node)node.textContent=mwCountdown(r);
+  });
+}
+async function mwLoadMasjidOptions(){
+  const select=$("mwMasjid");if(!select)return;
+  const previous=select.value;
+  const rows=masjidRecords.filter(m=>m.application_status==="approved");
+  select.innerHTML='<option value="">Select approved Masjid</option>'+rows.map(m=>`<option value="${escapeHTML(m.id)}">${escapeHTML(m.masjid_name)}${m.taluk?" — "+escapeHTML(m.taluk):""}</option>`).join("");
+  if(rows.some(m=>String(m.id)===previous))select.value=previous;
+  if(!rows.length)select.innerHTML='<option value="">No approved Masjid found — approve a Masjid first</option>';
+}
+async function loadMembershipWindows(){
+  if(!mwFounderReady()){showView("overview");showMessage("mwPageMessage","Active Founder access is required.","error");return;}
+  $("membershipWindowRows").innerHTML='<tr><td colspan="10" class="empty">Loading membership windows...</td></tr>';
+  try{
+    if(!masjidRecords.length)await loadMasjids();
+    await mwLoadMasjidOptions();
+    const {data,error}=await db.rpc("get_raf_membership_window_dashboard");
+    if(error)throw error;
+    const payload=Array.isArray(data)?data:(data?.windows||data?.data||[]);
+    membershipWindowRows=Array.isArray(payload)?payload:[];
+    mwRender();$("mwLastUpdated").textContent="Updated "+new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";
+    clearMessage("mwPageMessage");
+    if(membershipWindowTicker)clearInterval(membershipWindowTicker);
+    membershipWindowTicker=setInterval(mwTick,1000);
+  }catch(err){
+    console.error("Membership window dashboard:",err);
+    $("membershipWindowRows").innerHTML='<tr><td colspan="10" class="empty">Could not load windows. Check the membership-window SQL migration and Founder permissions.</td></tr>';
+    showMessage("mwPageMessage",err.message||"Unable to load membership windows.","error");
+  }
+}
+$("membershipWindowForm")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!mwFounderReady()){showMessage("mwFormMessage","Active Founder access is required.","error");return;}
+  const masjidId=$("mwMasjid").value,opensAt=$("mwOpensAt").value;
+  if(!masjidId||!opensAt){showMessage("mwFormMessage","Select an approved Masjid and opening date/time.","error");return;}
+  const button=$("mwScheduleButton");button.disabled=true;button.textContent="Scheduling...";
+  try{
+    // datetime-local is sent without an offset because the SQL RPC interprets it explicitly as Asia/Kolkata.
+    const {data,error}=await db.rpc("create_raf_membership_window",{p_masjid_id:masjidId,p_opens_at_ist:opensAt.replace("T"," ")});
+    if(error)throw error;
+    showMessage("mwFormMessage","Seven-day registration window scheduled successfully.","success");
+    $("mwOpensAt").value="";
+    await loadMembershipWindows();
+  }catch(err){console.error(err);showMessage("mwFormMessage",err.message||"Could not schedule the window.","error");}
+  finally{button.disabled=false;button.textContent="Schedule 7-Day Window";}
+});
+$("refreshMembershipWindows")?.addEventListener("click",loadMembershipWindows);
+$("membershipWindowRows")?.addEventListener("click",async event=>{
+  const button=event.target.closest("button[data-mw-close]");if(!button)return;
+  if(!mwFounderReady()){alert("Active Founder access is required.");return;}
+  const id=button.dataset.mwClose;
+  if(!id||!confirm("Close this Masjid's registration window immediately? New registrations will be blocked."))return;
+  button.disabled=true;button.textContent="Closing...";
+  try{
+    const {error}=await db.rpc("close_raf_membership_window",{p_window_id:id});
+    if(error)throw error;
+    await loadMembershipWindows();
+    showMessage("mwPageMessage","Registration window closed manually.","success");
+  }catch(err){alert("Could not close the window: "+(err.message||"Unknown error"));button.disabled=false;button.textContent="Close now";}
+});
+
 </script>
 </body>
 </html>
