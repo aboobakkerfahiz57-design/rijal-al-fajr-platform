@@ -4044,6 +4044,154 @@ $("membershipWindowRows")?.addEventListener("click",async event=>{
   }catch(err){alert("Could not close the window: "+(err.message||"Unknown error"));button.disabled=false;button.textContent="Close now";}
 });
 
+/* =========================================================
+   REPORTS CENTRE — read-only, Founder-authenticated reporting
+   Uses existing tables and preserves existing Supabase setup.
+   ========================================================= */
+(() => {
+  "use strict";
+  let reportRows = [];
+  let reportsLoading = false;
+
+  const reportEl = (id) => document.getElementById(id);
+  const reportReady = () => !!(
+    founderUser && founderProfile && founderProfile.role === "founder" &&
+    founderProfile.is_active === true
+  );
+  const reportMoney = (value) => {
+    const n = Number(value || 0);
+    return Number.isFinite(n) ? n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00";
+  };
+  const reportPaiseToRupees = (value) => Number(value || 0) / 100;
+  const reportSet = (id, value) => {
+    const node = reportEl(id);
+    if (node) node.textContent = value;
+  };
+  const reportErrorText = (name, error) => `${name}: ${error?.message || "Unable to load"}`;
+
+  async function reportFetch(label, query) {
+    const result = await query;
+    if (result.error) throw new Error(reportErrorText(label, result.error));
+    return result.data || [];
+  }
+
+  async function loadReports() {
+    if (!reportReady() || reportsLoading) return;
+    reportsLoading = true;
+    const body = reportEl("reportMasjidRows");
+    if (body) body.innerHTML = '<tr><td colspan="5" class="empty">Loading current database records...</td></tr>';
+    reportSet("reportMessage", "Loading reports from Supabase...");
+
+    try {
+      const [masjids, memberships, attendance, challenges, payments, adjustments, expenses, cards] = await Promise.all([
+        reportFetch("Masjids", db.from("masjids").select("id,masjid_name,application_status").order("masjid_name")),
+        reportFetch("Memberships", db.from("memberships").select("id,masjid_id,membership_status")),
+        reportFetch("Attendance", db.from("attendance_records").select("id,membership_id,attendance_date,verification_status")),
+        reportFetch("Challenges", db.from("challenge_enrollments").select("id,masjid_id,challenge_status")),
+        reportFetch("Membership payments", db.from("raf_membership_payments").select("id,membership_id,amount_paise,payment_method,recorded_at")),
+        reportFetch("Payment adjustments", db.from("raf_membership_payment_adjustments").select("id,payment_id,adjustment_type,amount_paise")),
+        reportFetch("Expenses", db.from("expenses").select("*")),
+        db.from("nfc_cards").select("id", { count: "exact", head: true })
+      ]);
+      if (cards.error) throw new Error(reportErrorText("NFC inventory", cards.error));
+
+      const approvedMasjids = masjids.filter(m => m.application_status === "approved");
+      const verifiedAttendance = attendance.filter(a => a.verification_status === "verified");
+      const completedChallenges = challenges.filter(c => c.challenge_status === "completed");
+      const adjustmentByPayment = new Map();
+      adjustments.forEach(a => {
+        const key = a.payment_id;
+        adjustmentByPayment.set(key, (adjustmentByPayment.get(key) || 0) + Number(a.amount_paise || 0));
+      });
+      const cashReceivedPaise = payments.reduce((sum, p) => {
+        if (String(p.payment_method || "").toLowerCase() !== "cash") return sum;
+        const subtract = adjustments.filter(a => a.payment_id === p.id && ["void", "refund"].includes(String(a.adjustment_type || "").toLowerCase()))
+          .reduce((v, a) => v + Number(a.amount_paise || 0), 0);
+        return sum + Math.max(0, Number(p.amount_paise || 0) - subtract);
+      }, 0);
+      // Expense schema fields are read dynamically to avoid assuming or changing the existing schema.
+      const expenseRupees = expenses.reduce((sum, row) => {
+        const status = String(row.review_status ?? row.status ?? "").toLowerCase();
+        if (status && !["approved", "reviewed", "accepted"].includes(status)) return sum;
+        if (row.amount_paise != null) return sum + Number(row.amount_paise || 0) / 100;
+        return sum + Number(row.amount ?? row.amount_rupees ?? 0);
+      }, 0);
+
+      reportSet("reportMasjids", approvedMasjids.length);
+      reportSet("reportMembers", memberships.length);
+      reportSet("reportAttendance", verifiedAttendance.length);
+      reportSet("reportChallenges", completedChallenges.length);
+      reportSet("reportCash", reportMoney(reportPaiseToRupees(cashReceivedPaise)));
+      reportSet("reportExpenses", reportMoney(expenseRupees));
+      reportSet("reportBalance", reportMoney(reportPaiseToRupees(cashReceivedPaise) - expenseRupees));
+      reportSet("reportCards", Number(cards.count || 0));
+
+      reportRows = approvedMasjids.map(m => {
+        const masjidMembers = memberships.filter(x => x.masjid_id === m.id);
+        const memberIds = new Set(masjidMembers.map(x => x.id));
+        const masjidVerified = verifiedAttendance.filter(a => memberIds.has(a.membership_id)).length;
+        return {
+          masjid: m.masjid_name || "—",
+          approved: masjidMembers.filter(x => x.membership_status === "approved").length,
+          pending: masjidMembers.filter(x => x.membership_status === "pending").length,
+          attendance: masjidVerified,
+          completed: completedChallenges.filter(x => x.masjid_id === m.id).length
+        };
+      });
+
+      if (body) {
+        body.innerHTML = reportRows.length ? reportRows.map(row => `
+          <tr>
+            <td><strong>${escapeHTML(row.masjid)}</strong></td>
+            <td>${row.approved}</td><td>${row.pending}</td>
+            <td>${row.attendance}</td><td>${row.completed}</td>
+          </tr>`).join("") : '<tr><td colspan="5" class="empty">No approved Masjids found.</td></tr>';
+      }
+      reportSet("reportMessage", `Updated ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST. Figures reflect records currently visible to the authenticated Founder account.`);
+    } catch (error) {
+      console.error("Reports Centre load failed:", error);
+      if (body) body.innerHTML = `<tr><td colspan="5" class="empty">${escapeHTML(error.message || "Unable to load reports.")}</td></tr>`;
+      reportSet("reportMessage", "Some report data could not be loaded: " + (error.message || error));
+    } finally {
+      reportsLoading = false;
+    }
+  }
+
+  function exportReportCsv() {
+    if (!reportReady()) { alert("Active Founder access is required to export reports."); return; }
+    if (!reportRows.length) { reportSet("reportMessage", "No Masjid summary is available to export. Refresh reports first."); return; }
+    const quote = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const lines = [
+      ["Masjid", "Approved Members", "Pending Members", "Verified Attendance", "Completed Challenges"],
+      ...reportRows.map(row => [row.masjid, row.approved, row.pending, row.attendance, row.completed])
+    ];
+    const csv = "\uFEFF" + lines.map(row => row.map(quote).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `rijal-al-fajr-membership-summary-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    reportSet("reportMessage", "Membership summary CSV exported.");
+  }
+
+  reportEl("refreshReports")?.addEventListener("click", loadReports);
+  reportEl("exportReportCsv")?.addEventListener("click", exportReportCsv);
+
+  const previousShowView = window.showView;
+  if (typeof previousShowView === "function") {
+    window.showView = function(viewId, ...args) {
+      const result = previousShowView.apply(this, [viewId, ...args]);
+      if (viewId === "reports" && reportReady()) loadReports();
+      return result;
+    };
+  }
+  window.loadReports = loadReports;
+})();
+
 </script>
 </body>
 </html>
